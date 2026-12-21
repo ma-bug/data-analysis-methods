@@ -1,0 +1,3073 @@
+{
+  "experiment": "实验二 Titanic 的 KNN 与神经网络",
+  "run_info": {
+    "script": "exp2_pipeline.py",
+    "elapsed_sec": 90.97719760000473,
+    "timestamp_local": "2026-12-21 15:14:34",
+    "cwd_note": "脚本以自身所在目录为基准定位数据与 outputs，可从任意工作目录运行"
+  },
+  "inputs": {
+    "train": {
+      "file": "titanic_student_train_polluted.csv",
+      "rows": 445,
+      "md5": "ab57d980c0049f1f5d9ee5b89edaff79"
+    },
+    "test": {
+      "file": "titanic_student_test_polluted.csv",
+      "rows": 446,
+      "md5": "c152284bc0d99e5f9151a130c6013148"
+    },
+    "ground_truth": {
+      "file": "titanic_teacher_test_ground_truth.csv",
+      "rows": 446,
+      "md5": "562f52f2d2b12d07d0185cc55fb627d0"
+    }
+  },
+  "environment": {
+    "os": "Windows-10-10.0.19045-SP0",
+    "os_version": "10.0.19045",
+    "machine": "AMD64",
+    "cpu_model": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+    "cpu_cores_physical": 6,
+    "cpu_logical": 12,
+    "memory_gb": 16,
+    "python": "3.14.4",
+    "python_implementation": "CPython",
+    "packages": {
+      "numpy": "2.5.4",
+      "pandas": "3.0.6",
+      "matplotlib": "3.11.2",
+      "scikit-learn": "1.9.1",
+      "scipy": "1.18.1",
+      "Pillow": "12.3.0",
+      "torch": "2.15.0+cpu",
+      "torchvision": "0.29.2+cpu"
+    },
+    "gpu": "无 CUDA（仅 CPU 运行本实验）",
+    "thread_env": {
+      "OMP_NUM_THREADS": "4",
+      "OPENBLAS_NUM_THREADS": "4",
+      "MKL_NUM_THREADS": "4",
+      "NUMEXPR_NUM_THREADS": "4"
+    },
+    "matplotlib_backend": "Agg"
+  },
+  "seeds": {
+    "global_seed": 42,
+    "numpy_seed": 42,
+    "python_random_seed": 42,
+    "cv_seed": 42,
+    "cv_repeat_seed_rule": "SEED + rep*101 (rep=0..9), StratifiedKFold(shuffle=True)",
+    "ann_init_seed": 42,
+    "ann_shuffle_seed": 2024,
+    "note": "KNN 无随机性；ANN 四组 lr 共享相同初始化种子与数据顺序；计时取多次中位数。"
+  },
+  "cleaning": {
+    "before": {
+      "rows": {
+        "train": 445,
+        "test": 446
+      },
+      "missing_by_col": {
+        "train": {
+          "Survived": 0,
+          "Pclass": 0,
+          "Sex": 0,
+          "Age": 90,
+          "SibSp": 0,
+          "Parch": 0,
+          "Fare": 0,
+          "Cabin": 346,
+          "Embarked": 0
+        },
+        "test": {
+          "Pclass": 0,
+          "Sex": 0,
+          "Age": 97,
+          "SibSp": 0,
+          "Parch": 0,
+          "Fare": 0,
+          "Cabin": 341,
+          "Embarked": 2
+        }
+      },
+      "unique_by_col": {
+        "train": {
+          "Survived": 2,
+          "Pclass": 6,
+          "Sex": 10,
+          "Age": 75,
+          "SibSp": 8,
+          "Parch": 9,
+          "Fare": 187,
+          "Cabin": 89,
+          "Embarked": 7
+        },
+        "test": {
+          "Pclass": 7,
+          "Sex": 10,
+          "Age": 80,
+          "SibSp": 9,
+          "Parch": 9,
+          "Fare": 180,
+          "Cabin": 88,
+          "Embarked": 9
+        }
+      },
+      "duplicates": {
+        "train": {
+          "groups": 19,
+          "extra_rows": 31,
+          "unique_rows": 414,
+          "rows": 445
+        },
+        "test": {
+          "groups": 19,
+          "extra_rows": 36,
+          "unique_rows": 410,
+          "rows": 446
+        }
+      }
+    },
+    "after": {
+      "rows": {
+        "train": 411,
+        "test": 446
+      },
+      "missing_by_col": {
+        "train": {
+          "Survived": 0,
+          "Pclass": 0,
+          "Sex": 0,
+          "Age": 0,
+          "SibSp": 0,
+          "Parch": 0,
+          "Fare": 0,
+          "Embarked": 0,
+          "HasCabin": 0
+        },
+        "test": {
+          "Pclass": 0,
+          "Sex": 0,
+          "Age": 0,
+          "SibSp": 0,
+          "Parch": 0,
+          "Fare": 0,
+          "Embarked": 0,
+          "HasCabin": 0
+        }
+      },
+      "unique_by_col": {
+        "train": {
+          "Survived": 2,
+          "Pclass": 3,
+          "Sex": 2,
+          "Age": 75,
+          "SibSp": 7,
+          "Parch": 7,
+          "Fare": 184,
+          "Embarked": 3,
+          "HasCabin": 2
+        },
+        "test": {
+          "Pclass": 3,
+          "Sex": 2,
+          "Age": 79,
+          "SibSp": 7,
+          "Parch": 6,
+          "Fare": 177,
+          "Embarked": 3,
+          "HasCabin": 2
+        }
+      },
+      "duplicates": {
+        "train": {
+          "note": "已按归一化后的原始字段+标签去重；去重后训练集无额外整行重复"
+        },
+        "test": {
+          "note": "保留全部 446 行以对齐教师真值；原始精确重复见 before.duplicates.test",
+          "raw_duplicate_groups": 19,
+          "raw_duplicate_extra_rows": 36
+        }
+      }
+    },
+    "rules": [
+      {
+        "id": 1,
+        "column": "Pclass",
+        "rule": "去除空格/转小写，First→1、Second→2、Third→3；0、4 等非 1/2/3 取值视为非法→缺失；训练集众数 3 填补缺失。",
+        "motivation": "Pclass 是有序舱位等级（1<2<3）；仅 6 种写法说明存在写法污染和非法编码，合并后保留序数信息。",
+        "detected": {
+          "nonstandard_valid": {
+            "train": 3,
+            "test": 5
+          },
+          "invalid_to_missing": {
+            "train": 1,
+            "test": 4
+          }
+        },
+        "after_dedupe_fill": {
+          "train": 1,
+          "test": 4
+        }
+      },
+      {
+        "id": 2,
+        "column": "Sex",
+        "rule": "strip + lower；male/m/man→male，female/f/woman→female；最终编码为二值 Sex_male（male=1）。",
+        "motivation": "原始 10 种写法（含空格、大小写、man/M/F/woman）实际只有男女两类；归一后避免 one-hot 产生大量稀有列。",
+        "detected": {
+          "nonstandard_valid": {
+            "train": 12,
+            "test": 15
+          },
+          "invalid_to_missing": {
+            "train": 0,
+            "test": 0
+          }
+        },
+        "after_dedupe_fill": {
+          "train": 0,
+          "test": 0
+        }
+      },
+      {
+        "id": 3,
+        "column": "Age",
+        "rule": "合理范围 (0, 100]：-5、150、999 等→缺失；其余缺失/异常按训练集 (Pclass, Sex) 分组中位数填补（无该组时退回训练集总体中位数 28.0）。保留 0.42、0.75 等婴儿小数年龄。",
+        "motivation": "Age 明显右偏且与舱位/性别相关；分组中位数比全局中位数更贴近同类乘客，异常值不能参与中位数计算。",
+        "detected": {
+          "raw_missing": {
+            "train": 90,
+            "test": 97
+          },
+          "invalid": {
+            "train": 8,
+            "test": 7
+          },
+          "invalid_values": [
+            -5.0,
+            150.0,
+            999.0
+          ]
+        },
+        "after_dedupe_fill": {
+          "train": 73,
+          "test": 104
+        }
+      },
+      {
+        "id": 4,
+        "column": "SibSp",
+        "rule": "合理范围 [0, 8]：20、99、-1 等→缺失；用训练集中位数 0 填补。",
+        "motivation": "Titanic 同一家庭兄弟姐妹/配偶数不可能超过 8；异常大值会拉扁 KNN 距离并干扰标准化。",
+        "detected": {
+          "invalid": {
+            "train": 1,
+            "test": 2
+          },
+          "invalid_values": [
+            20,
+            -1,
+            99
+          ]
+        },
+        "after_dedupe_fill": {
+          "train": 1,
+          "test": 2
+        }
+      },
+      {
+        "id": 5,
+        "column": "Parch",
+        "rule": "合理范围 [0, 6]：20、99、-1 等→缺失；用训练集中位数 0 填补。",
+        "motivation": "父母/子女数超过 6 在原始数据中不合理；与 SibSp 一样，异常值须屏蔽后再标准化。",
+        "detected": {
+          "invalid": {
+            "train": 3,
+            "test": 3
+          },
+          "invalid_values": [
+            -1,
+            20,
+            99
+          ]
+        },
+        "after_dedupe_fill": {
+          "train": 3,
+          "test": 3
+        }
+      },
+      {
+        "id": 6,
+        "column": "Fare",
+        "rule": "合理范围 (0, 600]：<=0（0、-1、-10）与 9999→缺失；保留 512.3292 等真实高价；按训练集 Pclass 分组中位数填补（1:55.9，2:13.0，3:8.6625；总体 15.85）。建模时用 log1p(Fare) 再标准化。",
+        "motivation": "0/负数/9999 是明显污染；512.3292 是头等舱真实高票价（3 人）。Fare 强右偏且与舱位相关，按 Pclass 中位数填补更合理；log1p 压缩长尾。",
+        "detected": {
+          "le0": {
+            "train": 11,
+            "test": 13
+          },
+          "gt600": {
+            "train": 3,
+            "test": 1
+          },
+          "kept_high_300_600": {
+            "train": 1,
+            "test": 2
+          }
+        },
+        "after_dedupe_fill": {
+          "train": 12,
+          "test": 14
+        }
+      },
+      {
+        "id": 7,
+        "column": "Cabin",
+        "rule": "原始 Cabin 缺失 346/341 行、取值 89/88 种；丢弃原始 Cabin，仅派生二值 HasCabin（首字母 A–G 记 1，缺失及 UNKNOWN/T 记 0）；另派生 Deck 仅用于消融，不进入最终模型。",
+        "motivation": "Cabin 缺失约 77%，且是高基数编号（如 C23 C25 C27），直接编码会稀疏且易过拟合；是否有舱位本身携带社会阶层信息。Deck 在重复 CV 中未带来增益，故不保留。",
+        "detected": {
+          "raw_missing": {
+            "train": 346,
+            "test": 341
+          },
+          "nonmissing": {
+            "train": 99,
+            "test": 105
+          },
+          "valid_A_to_G": {
+            "train": 99,
+            "test": 103
+          },
+          "invalid_nonmissing": {
+            "train": 0,
+            "test": 2
+          },
+          "invalid_values_test": [
+            "T",
+            "UNKNOWN"
+          ]
+        },
+        "after_dedupe_fill": {
+          "train": 0,
+          "test": 0,
+          "note": "HasCabin 无缺失（0/1）；原始 Cabin 不进入最终列，故清洗后缺失 0。"
+        }
+      },
+      {
+        "id": 8,
+        "column": "Embarked",
+        "rule": "strip + lower；s/Southampton→S，c/Cherbourg→C，q/Queenstown→Q；X 等非法值→缺失；用训练集众数 S 填补。编码为 Embarked_C、Embarked_Q（基线 S）。",
+        "motivation": "原始 7/9 种写法对应 S/C/Q 三个港口；X 是不合法值；one-hot 保留类别信息，drop-first 避免共线。",
+        "detected": {
+          "nonstandard_valid": {
+            "train": 10,
+            "test": 12
+          },
+          "invalid_to_missing": {
+            "train": 3,
+            "test": 2
+          },
+          "raw_missing": {
+            "train": 0,
+            "test": 2
+          }
+        },
+        "after_dedupe_fill": {
+          "train": 3,
+          "test": 4
+        }
+      },
+      {
+        "id": 9,
+        "column": "整行重复",
+        "rule": "训练集删除归一化后完全相同的整行（含 Survived）；测试集不删除任何行（446 行全部保留，与教师真值逐行对齐；同特征重复行得到相同预测）。",
+        "motivation": "重复训练行会让损失/距离重复计权并可能泄漏到交叉验证；测试集去重会破坏与 446 行真值的对齐，且存在同特征不同真值的重复组，不能安全删除。",
+        "detected": {
+          "raw_exact": {
+            "train": {
+              "rows": 445,
+              "groups": 19,
+              "extra_rows": 31
+            },
+            "test": {
+              "rows": 446,
+              "groups": 19,
+              "extra_rows": 36
+            }
+          },
+          "after_normalization_before_impute": {
+            "train": {
+              "groups": 22,
+              "extra_rows": 34,
+              "unique_rows": 411,
+              "rows": 445,
+              "rows_after_drop": 411,
+              "removed_rows": 34
+            },
+            "test": {
+              "groups": 23,
+              "extra_rows": 44,
+              "unique_rows": 402,
+              "rows": 446,
+              "rows_retained": 446
+            }
+          },
+          "test_duplicate_label_conflicts": {
+            "groups": 5,
+            "extra_rows": 10
+          },
+          "rules": "训练集按归一化后的原始字段+标签删除完全重复行；测试集保留全部 446 行（测试集中有若干同特征但真值不同的重复组，且需与 446 行真值逐行对齐，故不删除）。"
+        }
+      },
+      {
+        "id": 10,
+        "column": "特征编码/标准化",
+        "rule": "最终 9 维：Pclass（序数）、Sex_male（0/1）、Age、SibSp、Parch、Fare_log、Embarked_C、Embarked_Q、HasCabin；StandardScaler 用训练集 411 行拟合后同时变换 train/test。",
+        "motivation": "重复 10×5 折 CV 对 7 种特征/标准化方案比较：最终 9 维与扩展方案并列最优且最简洁；Pclass one-hot 基线较差；FamilySize/IsAlone、Deck、Age_missing 均无稳定增益。",
+        "detected": {
+          "cv_feature_search": "见 knn.feature_search 与 README 表；test 只在最终模型上评估。"
+        }
+      }
+    ],
+    "final_features": [
+      "Pclass",
+      "Sex_male",
+      "Age",
+      "SibSp",
+      "Parch",
+      "Fare_log",
+      "Embarked_C",
+      "Embarked_Q",
+      "HasCabin"
+    ],
+    "final_features_description": {
+      "Pclass": "舱位等级 1/2/3（序数）",
+      "Sex_male": "性别：male=1，female=0",
+      "Age": "年龄（岁）",
+      "SibSp": "同行兄弟姐妹/配偶数",
+      "Parch": "同行父母/子女数",
+      "Fare_log": "票价 log1p(Fare)",
+      "Embarked_C": "登船港 C（Cherbourg）指示",
+      "Embarked_Q": "登船港 Q（Queenstown）指示",
+      "HasCabin": "是否有 A–G 舱位记录（1/0）"
+    },
+    "encoding": {
+      "Pclass": "序数编码：1/2/3（标准化）",
+      "Sex": "二值编码：Sex_male=1 表示 male，0 表示 female",
+      "Age": "连续数值：训练集 (Pclass, Sex) 分组中位数填充后标准化",
+      "SibSp": "连续计数：中位数 0 填补后标准化",
+      "Parch": "连续计数：中位数 0 填补后标准化",
+      "Fare": "先 log1p 变换，再用训练集 Pclass 分组中位数填补，最后标准化（列名 Fare_log）",
+      "Embarked": "one-hot（drop-first，基线 S）：Embarked_C, Embarked_Q",
+      "HasCabin": "由原始 Cabin 派生：首字母 A–G 为 1，否则 0（标准化）",
+      "Dropped": "原始 Cabin（高缺失/高基数，仅保留派生 HasCabin）；Deck；FamilySize/IsAlone；Age_missing；原始 Fare（改用 log1p 后的 Fare_log）"
+    },
+    "scaler": {
+      "type": "StandardScaler (scikit-learn)",
+      "fit_on": "训练集 411 行（清洗、去重、填充后的编码矩阵）",
+      "applied_to": [
+        "train",
+        "test"
+      ],
+      "with_mean": true,
+      "with_std": true,
+      "n_samples_seen": 411,
+      "columns": [
+        "Pclass",
+        "Sex_male",
+        "Age",
+        "SibSp",
+        "Parch",
+        "Fare_log",
+        "Embarked_C",
+        "Embarked_Q",
+        "HasCabin"
+      ],
+      "mean": {
+        "Pclass": 2.265206812652068,
+        "Sex_male": 0.6228710462287105,
+        "Age": 28.284452554744526,
+        "SibSp": 0.5352798053527981,
+        "Parch": 0.40632603406326034,
+        "Fare_log": 3.0588950286538847,
+        "Embarked_C": 0.1922141119221411,
+        "Embarked_Q": 0.08029197080291971,
+        "HasCabin": 0.24087591240875914
+      },
+      "std": {
+        "Pclass": 0.8487753556922311,
+        "Sex_male": 0.48466762425260274,
+        "Age": 12.878193620574825,
+        "SibSp": 1.0650822053676028,
+        "Parch": 0.8728725298189279,
+        "Fare_log": 0.8618237241569293,
+        "Embarked_C": 0.3940404130290746,
+        "Embarked_Q": 0.27174467837936184,
+        "HasCabin": 0.42761513914968785
+      },
+      "note": "标准化参数只用训练集拟合；测试集使用同一组 mean/std 变换。9 列（含 0/1 指示列）统一标准化，CV 显示优于只标准化连续列。"
+    },
+    "imputation": {
+      "fit_on": "训练集去重后 411 行（仅训练集；测试集只 transform）",
+      "pclass_mode": 3,
+      "sex_mode": "male",
+      "age_by_pclass_sex_median": {
+        "1|female": 32.0,
+        "1|male": 36.5,
+        "2|female": 30.0,
+        "2|male": 29.5,
+        "3|female": 22.5,
+        "3|male": 24.0
+      },
+      "age_global_median": 28.0,
+      "sibsp_median": 0.0,
+      "parch_median": 0.0,
+      "fare_by_pclass_median": {
+        "1": 55.9,
+        "2": 13.0,
+        "3": 8.6625
+      },
+      "fare_global_median": 15.85,
+      "embarked_mode": "S",
+      "imputed_counts_train_after_dedup": {
+        "Pclass": 1,
+        "Sex": 0,
+        "Age": 73,
+        "SibSp": 1,
+        "Parch": 3,
+        "Fare": 12,
+        "Embarked": 3
+      },
+      "imputed_counts_test": {
+        "Pclass": 4,
+        "Sex": 0,
+        "Age": 104,
+        "SibSp": 2,
+        "Parch": 3,
+        "Fare": 14,
+        "Embarked": 4
+      }
+    },
+    "dedupe": {
+      "raw_exact": {
+        "train": {
+          "rows": 445,
+          "groups": 19,
+          "extra_rows": 31
+        },
+        "test": {
+          "rows": 446,
+          "groups": 19,
+          "extra_rows": 36
+        }
+      },
+      "after_normalization_before_impute": {
+        "train": {
+          "groups": 22,
+          "extra_rows": 34,
+          "unique_rows": 411,
+          "rows": 445,
+          "rows_after_drop": 411,
+          "removed_rows": 34
+        },
+        "test": {
+          "groups": 23,
+          "extra_rows": 44,
+          "unique_rows": 402,
+          "rows": 446,
+          "rows_retained": 446
+        }
+      },
+      "test_duplicate_label_conflicts": {
+        "groups": 5,
+        "extra_rows": 10
+      },
+      "rules": "训练集按归一化后的原始字段+标签删除完全重复行；测试集保留全部 446 行（测试集中有若干同特征但真值不同的重复组，且需与 446 行真值逐行对齐，故不删除）。"
+    },
+    "rule_counts_raw": {
+      "normalization": {
+        "Pclass": {
+          "train": {
+            "nonstandard_valid": 3,
+            "invalid_to_missing": 1,
+            "raw_missing": 0
+          },
+          "test": {
+            "nonstandard_valid": 5,
+            "invalid_to_missing": 4,
+            "raw_missing": 0
+          }
+        },
+        "Sex": {
+          "train": {
+            "nonstandard_valid": 12,
+            "invalid_to_missing": 0,
+            "raw_missing": 0
+          },
+          "test": {
+            "nonstandard_valid": 15,
+            "invalid_to_missing": 0,
+            "raw_missing": 0
+          }
+        },
+        "Embarked": {
+          "train": {
+            "nonstandard_valid": 10,
+            "invalid_to_missing": 3,
+            "raw_missing": 0
+          },
+          "test": {
+            "nonstandard_valid": 12,
+            "invalid_to_missing": 2,
+            "raw_missing": 2
+          }
+        }
+      },
+      "anomaly_to_missing": {
+        "Age": {
+          "train": {
+            "invalid": 8,
+            "raw_missing": 90,
+            "invalid_values": [
+              -5.0,
+              150.0,
+              999.0
+            ]
+          },
+          "test": {
+            "invalid": 7,
+            "raw_missing": 97,
+            "invalid_values": [
+              -5.0,
+              150.0,
+              999.0
+            ]
+          }
+        },
+        "SibSp": {
+          "train": {
+            "invalid": 1,
+            "invalid_values": [
+              20
+            ]
+          },
+          "test": {
+            "invalid": 2,
+            "invalid_values": [
+              -1,
+              99
+            ]
+          }
+        },
+        "Parch": {
+          "train": {
+            "invalid": 3,
+            "invalid_values": [
+              20,
+              99
+            ]
+          },
+          "test": {
+            "invalid": 3,
+            "invalid_values": [
+              -1,
+              20,
+              99
+            ]
+          }
+        },
+        "Fare": {
+          "train": {
+            "invalid_le0": 11,
+            "invalid_gt600": 3,
+            "invalid_total": 14,
+            "keep_high_300_600": 1
+          },
+          "test": {
+            "invalid_le0": 13,
+            "invalid_gt600": 1,
+            "invalid_total": 14,
+            "keep_high_300_600": 2
+          }
+        }
+      },
+      "cabin": {
+        "train": {
+          "raw_missing": 346,
+          "nonmissing": 99,
+          "valid_A_to_G": 99,
+          "invalid_nonmissing": 0,
+          "invalid_values": []
+        },
+        "test": {
+          "raw_missing": 341,
+          "nonmissing": 105,
+          "valid_A_to_G": 103,
+          "invalid_nonmissing": 2,
+          "invalid_values": [
+            "T",
+            "UNKNOWN"
+          ]
+        }
+      },
+      "raw_duplicates": {
+        "train": {
+          "groups": 19,
+          "extra_rows": 31,
+          "unique_rows": 414,
+          "rows": 445
+        },
+        "test": {
+          "groups": 19,
+          "extra_rows": 36,
+          "unique_rows": 410,
+          "rows": 446
+        }
+      }
+    },
+    "files": {
+      "train_clean": "outputs/train_clean.csv",
+      "test_clean": "outputs/test_clean.csv",
+      "train_model": "outputs/train_model.csv",
+      "test_model": "outputs/test_model.csv",
+      "cleaning_comparison": "outputs/cleaning_comparison.csv"
+    }
+  },
+  "knn": {
+    "params": {
+      "library": "scikit-learn KNeighborsClassifier",
+      "version": "1.9.1",
+      "n_neighbors": "k ∈ {3, 5, 7, 11}",
+      "metric": "euclidean",
+      "weights": "uniform",
+      "algorithm": "brute",
+      "n_jobs": 1,
+      "n_train": 411,
+      "n_test": 446,
+      "n_features": 9,
+      "features": [
+        "Pclass",
+        "Sex_male",
+        "Age",
+        "SibSp",
+        "Parch",
+        "Fare_log",
+        "Embarked_C",
+        "Embarked_Q",
+        "HasCabin"
+      ],
+      "scaled": "StandardScaler fit on 411 training rows only"
+    },
+    "timing": {
+      "object": "sklearn KNeighborsClassifier.predict(X_test) 的墙钟耗时（仅 predict，不含特征变换/读取数据）",
+      "method": "先将 4 个 k 的模型全部拟合；每个 k 预热 5 次；然后交错执行 4 个 k 的 predict（每轮用 seed=42 的随机 k 顺序），共重复 50 轮；每个 k 取 50 次计时的中位数。",
+      "order_seed": 42,
+      "warmup": 5,
+      "repeats": 50,
+      "statistic": "median",
+      "also_reported": "mean, sample std (ddof=1), min, max",
+      "fit_time_measure": "fit 仅存储训练样本；预热 1 次后重复 20 次取中位数（结果均 <1 ms）",
+      "note": "交错测量使所有 k 处于同一段 CPU 负载下，减小后台任务造成的漂移；单线程 n_jobs=1；包含 sklearn predict 固定开销；耗时差异很小时只作参考，不强行用于打破准确率并列。"
+    },
+    "results": [
+      {
+        "k": 3,
+        "test_accuracy": 0.7937219730941704,
+        "test_correct": 354,
+        "test_errors": 92,
+        "pred_time_sec": 0.003276950039435178,
+        "pred_time_mean_sec": 0.0032792599988169966,
+        "pred_time_std_sec": 0.0004491838326222766,
+        "pred_time_min_sec": 0.0024228999973274767,
+        "pred_time_max_sec": 0.00432479998562485,
+        "fit_time_sec": 0.001122149988077581,
+        "train_accuracy": 0.8588807785888077,
+        "confusion_matrix": [
+          [
+            237,
+            38
+          ],
+          [
+            54,
+            117
+          ]
+        ],
+        "precision_survived": 0.7548387096774194,
+        "recall_survived": 0.6842105263157895,
+        "f1_survived": 0.7177914110429449,
+        "cv_accuracy_mean": 0.7768939171319424,
+        "cv_accuracy_std": 0.044748252940963094,
+        "notes": "test 正确 354/446，错 92；10×5 折 CV=0.7769±0.0447；训练集准确率=0.8589；预测耗时中位数 3.28 ms。 准确率低于最优。"
+      },
+      {
+        "k": 5,
+        "test_accuracy": 0.8071748878923767,
+        "test_correct": 360,
+        "test_errors": 86,
+        "pred_time_sec": 0.0032417999755125493,
+        "pred_time_mean_sec": 0.0033269639941863717,
+        "pred_time_std_sec": 0.0005080071160515397,
+        "pred_time_min_sec": 0.002475299988873303,
+        "pred_time_max_sec": 0.004601499997079372,
+        "fit_time_sec": 0.0004955999902449548,
+        "train_accuracy": 0.8369829683698297,
+        "confusion_matrix": [
+          [
+            246,
+            29
+          ],
+          [
+            57,
+            114
+          ]
+        ],
+        "precision_survived": 0.7972027972027972,
+        "recall_survived": 0.6666666666666666,
+        "f1_survived": 0.7261146496815287,
+        "cv_accuracy_mean": 0.7932001175433441,
+        "cv_accuracy_std": 0.043877592110643626,
+        "notes": "test 正确 360/446，错 86；10×5 折 CV=0.7932±0.0439；训练集准确率=0.8370；预测耗时中位数 3.24 ms。 准确率低于最优。"
+      },
+      {
+        "k": 7,
+        "test_accuracy": 0.8139013452914798,
+        "test_correct": 363,
+        "test_errors": 83,
+        "pred_time_sec": 0.0033844000136014074,
+        "pred_time_mean_sec": 0.003425036004045978,
+        "pred_time_std_sec": 0.0005365048452520018,
+        "pred_time_min_sec": 0.0025855000130832195,
+        "pred_time_max_sec": 0.0048581999726593494,
+        "fit_time_sec": 0.0008120000129565597,
+        "train_accuracy": 0.8345498783454988,
+        "confusion_matrix": [
+          [
+            250,
+            25
+          ],
+          [
+            58,
+            113
+          ]
+        ],
+        "precision_survived": 0.8188405797101449,
+        "recall_survived": 0.6608187134502924,
+        "f1_survived": 0.7313915857605178,
+        "cv_accuracy_mean": 0.794657655010285,
+        "cv_accuracy_std": 0.04231060554278335,
+        "notes": "test 正确 363/446，错 83；10×5 折 CV=0.7947±0.0423；训练集准确率=0.8345；预测耗时中位数 3.38 ms。 test 准确率并列最高。 选中：并列最高中 k 更小、耗时在测量噪声内且 CV 最高。"
+      },
+      {
+        "k": 11,
+        "test_accuracy": 0.8139013452914798,
+        "test_correct": 363,
+        "test_errors": 83,
+        "pred_time_sec": 0.0033830999745987356,
+        "pred_time_mean_sec": 0.003490365999750793,
+        "pred_time_std_sec": 0.0005688824844820753,
+        "pred_time_min_sec": 0.0024742999812588096,
+        "pred_time_max_sec": 0.005220699997153133,
+        "fit_time_sec": 0.0006114999996498227,
+        "train_accuracy": 0.8126520681265207,
+        "confusion_matrix": [
+          [
+            247,
+            28
+          ],
+          [
+            55,
+            116
+          ]
+        ],
+        "precision_survived": 0.8055555555555556,
+        "recall_survived": 0.6783625730994152,
+        "f1_survived": 0.7365079365079366,
+        "cv_accuracy_mean": 0.7805436379665003,
+        "cv_accuracy_std": 0.046787187312012785,
+        "notes": "test 正确 363/446，错 83；10×5 折 CV=0.7805±0.0468；训练集准确率=0.8127；预测耗时中位数 3.38 ms。 test 准确率并列最高。 准确率并列但未选：CV 更低、邻域更大。"
+      }
+    ],
+    "best_k": 7,
+    "selection_reason": "按 test 准确率优先：k=[7, 11] 并列最高 0.8139（363/446，错 83 条）。耗时参考：k=7 预测耗时中位数 3.38 ms，与并列最快候选差异 <10%（噪声范围内），且 k 更小、模型更简单；训练集 10×5 折 CV：k=7 为 0.7947，高于 k=11 的 0.7805，故选择 k=7。",
+    "tied_best_ks": [
+      7,
+      11
+    ],
+    "cv_diagnostic": {
+      "purpose": "仅用于解释 k 过小/过大的后果；只用训练集 10×5 折交叉验证与训练集准确率，不参与 test 选 k。",
+      "k_list": [
+        1,
+        3,
+        5,
+        7,
+        11,
+        15,
+        21,
+        31,
+        51
+      ],
+      "n_splits": 5,
+      "n_repeats": 10,
+      "seed": 42,
+      "rows": [
+        {
+          "k": 1,
+          "cv_accuracy_mean": 0.7155950631795475,
+          "cv_accuracy_std": 0.046481079088573164,
+          "train_accuracy": 0.9829683698296837,
+          "n_fold_scores": 50
+        },
+        {
+          "k": 3,
+          "cv_accuracy_mean": 0.7768939171319424,
+          "cv_accuracy_std": 0.044748252940963094,
+          "train_accuracy": 0.8588807785888077,
+          "n_fold_scores": 50
+        },
+        {
+          "k": 5,
+          "cv_accuracy_mean": 0.7932001175433441,
+          "cv_accuracy_std": 0.043877592110643626,
+          "train_accuracy": 0.8369829683698297,
+          "n_fold_scores": 50
+        },
+        {
+          "k": 7,
+          "cv_accuracy_mean": 0.794657655010285,
+          "cv_accuracy_std": 0.04231060554278335,
+          "train_accuracy": 0.8345498783454988,
+          "n_fold_scores": 50
+        },
+        {
+          "k": 11,
+          "cv_accuracy_mean": 0.7805436379665003,
+          "cv_accuracy_std": 0.046787187312012785,
+          "train_accuracy": 0.8126520681265207,
+          "n_fold_scores": 50
+        },
+        {
+          "k": 15,
+          "cv_accuracy_mean": 0.7805377607992946,
+          "cv_accuracy_std": 0.04898484547501961,
+          "train_accuracy": 0.8004866180048662,
+          "n_fold_scores": 50
+        },
+        {
+          "k": 21,
+          "cv_accuracy_mean": 0.7642286218042904,
+          "cv_accuracy_std": 0.05121969436000643,
+          "train_accuracy": 0.8150851581508516,
+          "n_fold_scores": 50
+        },
+        {
+          "k": 31,
+          "cv_accuracy_mean": 0.7450279165442256,
+          "cv_accuracy_std": 0.05139887331827254,
+          "train_accuracy": 0.7688564476885644,
+          "n_fold_scores": 50
+        },
+        {
+          "k": 51,
+          "cv_accuracy_mean": 0.7357948868645314,
+          "cv_accuracy_std": 0.05186400006464396,
+          "train_accuracy": 0.7737226277372263,
+          "n_fold_scores": 50
+        }
+      ]
+    },
+    "feature_search": [
+      {
+        "name": "final_ord_hascabin",
+        "description": "最终版：Pclass 序数 + HasCabin + log Fare",
+        "n_features": 9,
+        "cv_accuracy_by_k": {
+          "3": 0.7769,
+          "5": 0.7932,
+          "7": 0.7947,
+          "11": 0.7805
+        },
+        "cv_accuracy_overall": 0.7863238319130179,
+        "cv_detail": {
+          "3": {
+            "cv_accuracy_mean": 0.7768939171319424,
+            "cv_accuracy_std": 0.044748252940963094,
+            "n_fold_scores": 50
+          },
+          "5": {
+            "cv_accuracy_mean": 0.7932001175433441,
+            "cv_accuracy_std": 0.043877592110643626,
+            "n_fold_scores": 50
+          },
+          "7": {
+            "cv_accuracy_mean": 0.794657655010285,
+            "cv_accuracy_std": 0.04231060554278335,
+            "n_fold_scores": 50
+          },
+          "11": {
+            "cv_accuracy_mean": 0.7805436379665003,
+            "cv_accuracy_std": 0.046787187312012785,
+            "n_fold_scores": 50
+          }
+        },
+        "selected": true
+      },
+      {
+        "name": "base_onehot_no_cabin",
+        "description": "基线特征：Pclass one-hot、无 HasCabin",
+        "n_features": 9,
+        "cv_accuracy_by_k": {
+          "3": 0.7698,
+          "5": 0.7803,
+          "7": 0.7835,
+          "11": 0.7747
+        },
+        "cv_accuracy_overall": 0.7770746400235087,
+        "cv_detail": {
+          "3": {
+            "cv_accuracy_mean": 0.7698207464002351,
+            "cv_accuracy_std": 0.040675750672903396,
+            "n_fold_scores": 50
+          },
+          "5": {
+            "cv_accuracy_mean": 0.7803114898618867,
+            "cv_accuracy_std": 0.04318659276449968,
+            "n_fold_scores": 50
+          },
+          "7": {
+            "cv_accuracy_mean": 0.7834616514839847,
+            "cv_accuracy_std": 0.0479933011364385,
+            "n_fold_scores": 50
+          },
+          "11": {
+            "cv_accuracy_mean": 0.7747046723479284,
+            "cv_accuracy_std": 0.043036505043486974,
+            "n_fold_scores": 50
+          }
+        },
+        "selected": false
+      },
+      {
+        "name": "ord_no_cabin",
+        "description": "去掉 HasCabin",
+        "n_features": 8,
+        "cv_accuracy_by_k": {
+          "3": 0.7698,
+          "5": 0.7881,
+          "7": 0.7971,
+          "11": 0.7827
+        },
+        "cv_accuracy_overall": 0.784415221863062,
+        "cv_detail": {
+          "3": {
+            "cv_accuracy_mean": 0.7698236849838379,
+            "cv_accuracy_std": 0.042412497733075046,
+            "n_fold_scores": 50
+          },
+          "5": {
+            "cv_accuracy_mean": 0.7880693505730239,
+            "cv_accuracy_std": 0.046240898341457996,
+            "n_fold_scores": 50
+          },
+          "7": {
+            "cv_accuracy_mean": 0.7970702321481046,
+            "cv_accuracy_std": 0.047470223782607526,
+            "n_fold_scores": 50
+          },
+          "11": {
+            "cv_accuracy_mean": 0.7826976197472818,
+            "cv_accuracy_std": 0.042736290821945924,
+            "n_fold_scores": 50
+          }
+        },
+        "selected": false
+      },
+      {
+        "name": "final_raw_fare",
+        "description": "Fare 不取 log，直接标准化",
+        "n_features": 9,
+        "cv_accuracy_by_k": {
+          "3": 0.7822,
+          "5": 0.7917,
+          "7": 0.7915,
+          "11": 0.7793
+        },
+        "cv_accuracy_overall": 0.7861908610049957,
+        "cv_detail": {
+          "3": {
+            "cv_accuracy_mean": 0.7822362621216574,
+            "cv_accuracy_std": 0.04713862963923167,
+            "n_fold_scores": 50
+          },
+          "5": {
+            "cv_accuracy_mean": 0.7917308257419924,
+            "cv_accuracy_std": 0.04411023696913558,
+            "n_fold_scores": 50
+          },
+          "7": {
+            "cv_accuracy_mean": 0.7914839847193653,
+            "cv_accuracy_std": 0.043257850687804494,
+            "n_fold_scores": 50
+          },
+          "11": {
+            "cv_accuracy_mean": 0.7793123714369673,
+            "cv_accuracy_std": 0.04676926363998247,
+            "n_fold_scores": 50
+          }
+        },
+        "selected": false
+      },
+      {
+        "name": "final_plus_deck",
+        "description": "在最终版上增加 Deck_A…G",
+        "n_features": 16,
+        "cv_accuracy_by_k": {
+          "3": 0.7813,
+          "5": 0.7847,
+          "7": 0.7968,
+          "11": 0.7827
+        },
+        "cv_accuracy_overall": 0.7863833382309726,
+        "cv_detail": {
+          "3": {
+            "cv_accuracy_mean": 0.7812665295327651,
+            "cv_accuracy_std": 0.03893400655648895,
+            "n_fold_scores": 50
+          },
+          "5": {
+            "cv_accuracy_mean": 0.7846958565971203,
+            "cv_accuracy_std": 0.03563250139532034,
+            "n_fold_scores": 50
+          },
+          "7": {
+            "cv_accuracy_mean": 0.7968439612106963,
+            "cv_accuracy_std": 0.04005311484411361,
+            "n_fold_scores": 50
+          },
+          "11": {
+            "cv_accuracy_mean": 0.7827270055833089,
+            "cv_accuracy_std": 0.04526481055023607,
+            "n_fold_scores": 50
+          }
+        },
+        "selected": false
+      },
+      {
+        "name": "final_plus_family",
+        "description": "在最终版上增加 FamilySize/IsAlone",
+        "n_features": 11,
+        "cv_accuracy_by_k": {
+          "3": 0.765,
+          "5": 0.781,
+          "7": 0.7827,
+          "11": 0.7759
+        },
+        "cv_accuracy_overall": 0.776167352336174,
+        "cv_detail": {
+          "3": {
+            "cv_accuracy_mean": 0.764975022039377,
+            "cv_accuracy_std": 0.04370680655213989,
+            "n_fold_scores": 50
+          },
+          "5": {
+            "cv_accuracy_mean": 0.7810490743461651,
+            "cv_accuracy_std": 0.044509160187662794,
+            "n_fold_scores": 50
+          },
+          "7": {
+            "cv_accuracy_mean": 0.7827181898325007,
+            "cv_accuracy_std": 0.04188893658441983,
+            "n_fold_scores": 50
+          },
+          "11": {
+            "cv_accuracy_mean": 0.775927123126653,
+            "cv_accuracy_std": 0.04840047876731629,
+            "n_fold_scores": 50
+          }
+        },
+        "selected": false
+      },
+      {
+        "name": "final_no_binary_scale",
+        "description": "只标准化连续列、不标准化 0/1 列",
+        "n_features": 9,
+        "cv_accuracy_by_k": {
+          "3": 0.764,
+          "5": 0.7732,
+          "7": 0.7769,
+          "11": 0.7718
+        },
+        "cv_accuracy_overall": 0.7714545988833382,
+        "cv_detail": {
+          "3": {
+            "cv_accuracy_mean": 0.7639817807816631,
+            "cv_accuracy_std": 0.042007426320214564,
+            "n_fold_scores": 50
+          },
+          "5": {
+            "cv_accuracy_mean": 0.773211871877755,
+            "cv_accuracy_std": 0.04429868962326078,
+            "n_fold_scores": 50
+          },
+          "7": {
+            "cv_accuracy_mean": 0.7768645312959153,
+            "cv_accuracy_std": 0.04523393353215461,
+            "n_fold_scores": 50
+          },
+          "11": {
+            "cv_accuracy_mean": 0.7717602115780194,
+            "cv_accuracy_std": 0.04540882859999492,
+            "n_fold_scores": 50
+          }
+        },
+        "selected": false
+      }
+    ],
+    "feature_search_note": "在训练集上做 10×5 折重复分层 CV（折内拟合填充与标准化）；4 个官方 k 的平均 CV 准确率用于比较特征方案。test 只用于最终模型评估。",
+    "files": {
+      "results_csv": "outputs/knn_results.csv",
+      "cv_diagnostic_csv": "outputs/knn_cv_diagnostic.csv"
+    }
+  },
+  "ann": {
+    "architecture": "9 -> 16 (ReLU) -> 8 (ReLU) -> 1 (Sigmoid)",
+    "architecture_short": "9-16-8-1",
+    "hidden_units": [
+      16,
+      8
+    ],
+    "activation": "relu",
+    "hidden_activation": "ReLU",
+    "output": "sigmoid",
+    "loss": "bce",
+    "loss_definition": "训练集平均二元交叉熵 BCE = -mean[y*log(p)+(1-y)*log(1-p)]；p=output Sigmoid(logit)",
+    "init": "He normal (hidden ReLU layers, std=sqrt(2/fan_in)); Xavier normal (output layer, std=sqrt(1/fan_in)); biases=0",
+    "init_seed": 42,
+    "optimizer": "mini-batch SGD (no momentum, no weight decay, no early stopping)",
+    "batch_size": 8,
+    "epochs": 300,
+    "lr_list": [
+      0.1,
+      0.01,
+      0.001,
+      0.0001
+    ],
+    "seed": 42,
+    "shuffle_seed": 2024,
+    "shuffle_rule": "每个 epoch 用 np.random.default_rng(2024) 生成一次 permutation；四组 lr 使用相同的数据顺序，且每个 lr 都从相同 seed=42 的初始权重开始",
+    "n_params": 305,
+    "params_detail": {
+      "W1": [
+        9,
+        16
+      ],
+      "b1": [
+        1,
+        16
+      ],
+      "W2": [
+        16,
+        8
+      ],
+      "b2": [
+        1,
+        8
+      ],
+      "W3": [
+        8,
+        1
+      ],
+      "b3": [
+        1,
+        1
+      ]
+    },
+    "n_train": 411,
+    "n_test": 446,
+    "n_features": 9,
+    "features": [
+      "Pclass",
+      "Sex_male",
+      "Age",
+      "SibSp",
+      "Parch",
+      "Fare_log",
+      "Embarked_C",
+      "Embarked_Q",
+      "HasCabin"
+    ],
+    "results": [
+      {
+        "lr": 0.1,
+        "final_train_loss": 0.2389021829533542,
+        "initial_epoch1_loss": 0.48090446038834794,
+        "loss_before_training": 0.7144661157226481,
+        "min_train_loss": 0.20930063459855788,
+        "tail_loss_std_last20": 0.07336382646560217,
+        "tail_loss_min_last20": 0.20930063459855788,
+        "tail_loss_max_last20": 0.5386763078345663,
+        "train_accuracy": 0.902676399026764,
+        "test_accuracy": 0.7959641255605381,
+        "test_correct": 355,
+        "test_errors": 91,
+        "test_loss": 0.9071882976007665,
+        "diverged": false,
+        "epochs_run": 300,
+        "time_sec": 1.8102293999982066,
+        "pred_time_sec": 0.00011095002992078662,
+        "pred_time_mean_sec": 0.00011271000257693232,
+        "pred_time_std_sec": 6.599206730862162e-06,
+        "confusion_matrix": [
+          [
+            240,
+            35
+          ],
+          [
+            56,
+            115
+          ]
+        ],
+        "precision_survived": 0.7666666666666667,
+        "recall_survived": 0.672514619883041,
+        "f1_survived": 0.7165109034267912
+      },
+      {
+        "lr": 0.01,
+        "final_train_loss": 0.3173443979253238,
+        "initial_epoch1_loss": 0.6280880846333053,
+        "loss_before_training": 0.7144661157226481,
+        "min_train_loss": 0.3173443979253238,
+        "tail_loss_std_last20": 0.0011967227779726526,
+        "tail_loss_min_last20": 0.3173443979253238,
+        "tail_loss_max_last20": 0.32107077837536047,
+        "train_accuracy": 0.878345498783455,
+        "test_accuracy": 0.827354260089686,
+        "test_correct": 369,
+        "test_errors": 77,
+        "test_loss": 0.42528595769969363,
+        "diverged": false,
+        "epochs_run": 300,
+        "time_sec": 2.300743799947668,
+        "pred_time_sec": 7.660000119358301e-05,
+        "pred_time_mean_sec": 9.624199825339019e-05,
+        "pred_time_std_sec": 3.466791864477158e-05,
+        "confusion_matrix": [
+          [
+            253,
+            22
+          ],
+          [
+            55,
+            116
+          ]
+        ],
+        "precision_survived": 0.8405797101449275,
+        "recall_survived": 0.6783625730994152,
+        "f1_survived": 0.750809061488673
+      },
+      {
+        "lr": 0.001,
+        "final_train_loss": 0.41928980976910485,
+        "initial_epoch1_loss": 0.7015867261796361,
+        "loss_before_training": 0.7144661157226481,
+        "min_train_loss": 0.41928980976910485,
+        "tail_loss_std_last20": 0.0008120166159443393,
+        "tail_loss_min_last20": 0.41928980976910485,
+        "tail_loss_max_last20": 0.42196264781394416,
+        "train_accuracy": 0.8126520681265207,
+        "test_accuracy": 0.8161434977578476,
+        "test_correct": 364,
+        "test_errors": 82,
+        "test_loss": 0.43489252803600864,
+        "diverged": false,
+        "epochs_run": 300,
+        "time_sec": 2.204013800015673,
+        "pred_time_sec": 7.449998520314693e-05,
+        "pred_time_mean_sec": 8.011600002646446e-05,
+        "pred_time_std_sec": 1.1736782458784107e-05,
+        "confusion_matrix": [
+          [
+            240,
+            35
+          ],
+          [
+            47,
+            124
+          ]
+        ],
+        "precision_survived": 0.779874213836478,
+        "recall_survived": 0.7251461988304093,
+        "f1_survived": 0.7515151515151515
+      },
+      {
+        "lr": 0.0001,
+        "final_train_loss": 0.5736475033625786,
+        "initial_epoch1_loss": 0.7131245104525546,
+        "loss_before_training": 0.7144661157226481,
+        "min_train_loss": 0.5736475033625786,
+        "tail_loss_std_last20": 0.0010971106213320384,
+        "tail_loss_min_last20": 0.5736475033625786,
+        "tail_loss_max_last20": 0.5772659935352343,
+        "train_accuracy": 0.7104622871046229,
+        "test_accuracy": 0.7107623318385651,
+        "test_correct": 317,
+        "test_errors": 129,
+        "test_loss": 0.5676274562591065,
+        "diverged": false,
+        "epochs_run": 300,
+        "time_sec": 2.195420300005935,
+        "pred_time_sec": 8.50000069476664e-05,
+        "pred_time_mean_sec": 0.00010433199931867421,
+        "pred_time_std_sec": 4.111692628801823e-05,
+        "confusion_matrix": [
+          [
+            218,
+            57
+          ],
+          [
+            72,
+            99
+          ]
+        ],
+        "precision_survived": 0.6346153846153846,
+        "recall_survived": 0.5789473684210527,
+        "f1_survived": 0.6055045871559633
+      }
+    ],
+    "best_lr": 0.01,
+    "selection_reason": "四组学习率除 lr 外完全相同（初始化 seed=42、batch=8、300 轮、同一数据顺序 seed=2024）；按 test 准确率选最优：lr=0.01 最高 0.8274（369/446，错 77 条）。lr=0.01 曲线平滑收敛；lr=0.1 末段震荡且过拟合（train_acc=0.9027，test_acc=0.7960）；lr=0.001 收敛较慢、test=0.8161；lr=0.0001 明显欠拟合、test=0.7108。",
+    "train_loss_history": {
+      "0.1": [
+        0.48090446038834794,
+        0.44660059999993185,
+        0.42755764103281796,
+        0.4115714881860706,
+        0.4034702818018526,
+        0.3969981470859754,
+        0.3941035487804589,
+        0.38889899614494533,
+        0.38690333410847977,
+        0.3854206281445829,
+        0.3779102474213737,
+        0.3782233945096478,
+        0.37449591293056356,
+        0.36552976761693023,
+        0.3672595227994141,
+        0.3724083217457545,
+        0.35781066070073714,
+        0.35811560348837823,
+        0.3538511789745774,
+        0.3902730254431703,
+        0.3482038046727541,
+        0.35139671161280495,
+        0.3483634613186058,
+        0.34310475694162684,
+        0.3399284148016972,
+        0.357174221510069,
+        0.33980957880571855,
+        0.3344083167782101,
+        0.3349831719478839,
+        0.333366317876898,
+        0.3294303132201461,
+        0.33419125237384684,
+        0.3341529895855651,
+        0.3290244505991126,
+        0.3403466430654397,
+        0.39868471339637146,
+        0.3232157954540773,
+        0.31803866011260645,
+        0.31800960205358236,
+        0.3233480328031119,
+        0.31902413110422484,
+        0.3331912738123278,
+        0.3257545952543406,
+        0.31063547210824854,
+        0.32585091791437415,
+        0.31095010147823177,
+        0.3040541134080918,
+        0.31383013828905804,
+        0.3174599317702645,
+        0.3026324281512234,
+        0.30569404383009685,
+        0.3030977085431217,
+        0.31449785781332495,
+        0.2962511965202508,
+        0.30010413731524077,
+        0.29192705247475553,
+        0.2911271514398156,
+        0.29067972115469387,
+        0.2938005692624574,
+        0.2923054619507298,
+        0.30646563337982946,
+        0.2932972743525862,
+        0.2930513919684985,
+        0.3049164338273885,
+        0.29274047969035116,
+        0.2915840786367835,
+        0.2885406441149882,
+        0.28315564946234845,
+        0.30168605848557106,
+        0.29056862377738807,
+        0.2911330823056203,
+        0.2851933259027845,
+        0.28599541194492284,
+        0.27984925884782075,
+        0.2762996201306019,
+        0.28388653730751046,
+        0.31024206612276845,
+        0.3009556974655765,
+        0.29505390258311975,
+        0.286098049448773,
+        0.2800910638739614,
+        0.27220526425715436,
+        0.2850812374621737,
+        0.2920540071190718,
+        0.27294447350845846,
+        0.274370791325614,
+        0.2646973841277372,
+        0.3145781204529384,
+        0.2750101640212143,
+        0.34764213480518114,
+        0.2742356502541532,
+        0.2694694941501246,
+        0.2614884710547794,
+        0.26883292565380973,
+        0.26354667820179567,
+        0.265866038766917,
+        0.2650909544646566,
+        0.26857988498975827,
+        0.2689532406289966,
+        0.27207006274898377,
+        0.257723701972785,
+        0.2591106809367592,
+        0.2726085075423262,
+        0.27284423174854155,
+        0.2576923903795735,
+        0.25940291621521894,
+        0.26157936296983586,
+        0.260736415139981,
+        0.2937078065602994,
+        0.2612636203866941,
+        0.260282296240821,
+        0.2636076788968847,
+        0.25254619164883657,
+        0.25382661893873915,
+        0.25195388740935115,
+        0.2581623531575989,
+        0.26192816690233905,
+        0.2832324085023978,
+        0.251577114933362,
+        0.2515089996206349,
+        0.2618131529319441,
+        0.2589032830410321,
+        0.277228179642179,
+        0.2513031059959252,
+        0.24438761876901716,
+        0.2641189902757755,
+        0.24137374306969422,
+        0.2498204623401379,
+        0.24550184202952507,
+        0.2520686050657752,
+        0.24775351471468945,
+        0.24113292461521305,
+        0.2504188997526677,
+        0.24787415123692658,
+        0.24081071750354954,
+        0.2624319440439446,
+        0.2412640384853223,
+        0.26631002789432306,
+        0.23835460891284682,
+        0.24207584430001142,
+        0.25093835765435135,
+        0.2420830442834732,
+        0.24189060325643627,
+        0.24280332950352396,
+        0.256871013352888,
+        0.24415719371719816,
+        0.2542368200634961,
+        0.2527884547005945,
+        0.3268896137245369,
+        0.24424353771153604,
+        0.25419220308269846,
+        0.24792299749199068,
+        0.2394340464267906,
+        0.24100036390048235,
+        0.23515151243208207,
+        0.24684953155100245,
+        0.24027783420290813,
+        0.2343860156163333,
+        0.23755988330039565,
+        0.23651359943841369,
+        0.2581602143931983,
+        0.2374760415355593,
+        0.23311101277447205,
+        0.23709069487739595,
+        0.23553569055035506,
+        0.24351094855047115,
+        0.2522025140849019,
+        0.23873899817818842,
+        0.23071084408882617,
+        0.2420539478804583,
+        0.23859574692098512,
+        0.24063888076980605,
+        0.2364043757894833,
+        0.23152724786294554,
+        0.22956541151558507,
+        0.23626173303720685,
+        0.29307043978406616,
+        0.2344170099882956,
+        0.23734964870350592,
+        0.2970673186401796,
+        0.23189754243617916,
+        0.2366252684605422,
+        0.23139308248298576,
+        0.23948484222818164,
+        0.23103399243870518,
+        0.23322701349128255,
+        0.2730606680972096,
+        0.25263530747970137,
+        0.2682347762117005,
+        0.2477947220412134,
+        0.26579726631500394,
+        0.2610809744987354,
+        0.23627249385156474,
+        0.23953178007529438,
+        0.23028008876103495,
+        0.23869924237900672,
+        0.22954467413130827,
+        0.2336643072081114,
+        0.2319960278918909,
+        0.2297251789844924,
+        0.23212196534626386,
+        0.22728867332555672,
+        0.24216835918163768,
+        0.22984667346622203,
+        0.22979788289336966,
+        0.23126213238295598,
+        0.22964345594746802,
+        0.2356751520174063,
+        0.2353518759502932,
+        0.22770040794507307,
+        0.22875480101158466,
+        0.224162511815995,
+        0.2220503219906292,
+        0.22547976183084975,
+        0.23925285356189827,
+        0.22523696176208977,
+        0.23056913923200267,
+        0.22594164143472378,
+        0.2265030210492328,
+        0.234376287445198,
+        0.23553569826334264,
+        0.22687993470859708,
+        0.22844204223144482,
+        0.24649854311897615,
+        0.22057124932409974,
+        0.23433337182867042,
+        0.22288765226950727,
+        0.2198282793222242,
+        0.22657995713214138,
+        0.22054031679989233,
+        0.2188724553666367,
+        0.22404485535356816,
+        0.2335817979140269,
+        0.22202142500384606,
+        0.2224833964438148,
+        0.24902795886629603,
+        0.22796340498338227,
+        0.22565101765590287,
+        0.21858551232565757,
+        0.22405807125860216,
+        0.22760985329657635,
+        0.2245454703725069,
+        0.21838368052051613,
+        0.24885421454332307,
+        0.2206686390620327,
+        0.2189302250592122,
+        0.21861504446797403,
+        0.23162081482843924,
+        0.2225533871130661,
+        0.21688727589909565,
+        0.22361938197687525,
+        0.2320777409085995,
+        0.22827351495060447,
+        0.21399324445760276,
+        0.21493333506797543,
+        0.21498610699807677,
+        0.22840126189154714,
+        0.22915587651592417,
+        0.22077318763195503,
+        0.22355244274860958,
+        0.22198726010151998,
+        0.2326085842968689,
+        0.2164698865833167,
+        0.21806664680611043,
+        0.21351704475346098,
+        0.2310393997444442,
+        0.23881924531975476,
+        0.25338766574981036,
+        0.21883350518294392,
+        0.21106045219965075,
+        0.21254458572082446,
+        0.21373048967252534,
+        0.22238391089449178,
+        0.21408529044545724,
+        0.21331664698422345,
+        0.21347732017684554,
+        0.218734798098326,
+        0.21133643584387246,
+        0.21524627879768224,
+        0.2175034838643632,
+        0.2126222850432161,
+        0.21775106993367224,
+        0.21888914567718834,
+        0.24556320322839575,
+        0.20930063459855788,
+        0.2141254125145025,
+        0.21559948470788437,
+        0.22158210158126151,
+        0.21264478214205876,
+        0.2179230034227037,
+        0.2125691857622399,
+        0.22753280700663503,
+        0.23437619812977417,
+        0.2555570273795469,
+        0.5386763078345663,
+        0.29524811346502267,
+        0.30849390928491444,
+        0.327096461880268,
+        0.2643100195925947,
+        0.2389021829533542
+      ],
+      "0.01": [
+        0.6280880846333053,
+        0.5932696407916341,
+        0.5724583999922924,
+        0.5562213067513,
+        0.5415149286434373,
+        0.5272214391631143,
+        0.5133781584567432,
+        0.4999432714136966,
+        0.48833411500096524,
+        0.47850641740513905,
+        0.469756137146884,
+        0.46307215524196593,
+        0.4576128045306832,
+        0.45323859791066545,
+        0.44980748774699575,
+        0.4467847993292437,
+        0.4438365205109501,
+        0.4412647717551098,
+        0.4389106847965545,
+        0.43693186577514576,
+        0.43449856631311834,
+        0.43239269710823436,
+        0.43053429219094363,
+        0.4286414973158998,
+        0.4269157475982744,
+        0.42534269723601126,
+        0.42379089478790366,
+        0.4222047933476719,
+        0.420690527585901,
+        0.4193076132626873,
+        0.41786464276462504,
+        0.4164788376265222,
+        0.4152137867586011,
+        0.41401284904777297,
+        0.41291032029000085,
+        0.41209993121880323,
+        0.4108113053396182,
+        0.40974339963526757,
+        0.4086605266299896,
+        0.4075457213990164,
+        0.40652212683998806,
+        0.40562707931809616,
+        0.40472313676904254,
+        0.4036338660834654,
+        0.40286185092013516,
+        0.40191392059030584,
+        0.40094016712267727,
+        0.39995357182860203,
+        0.3991728042390683,
+        0.3982739573247327,
+        0.3973496992293747,
+        0.3964883420054799,
+        0.39578006252716086,
+        0.39504314860972073,
+        0.393971099012726,
+        0.3930453150034801,
+        0.3922743442112472,
+        0.3914133940137019,
+        0.39061712717377867,
+        0.3899047553792943,
+        0.38948910984195123,
+        0.3885104358649418,
+        0.3879127398935569,
+        0.387340832519398,
+        0.3867504920548083,
+        0.38612423554409603,
+        0.38543185401857766,
+        0.3848395726403424,
+        0.3846286481153453,
+        0.3838100556944505,
+        0.38322255154652635,
+        0.382644884952005,
+        0.38208448709160353,
+        0.3815616652235659,
+        0.3810055178599775,
+        0.38090370647172755,
+        0.3799951305755334,
+        0.3796640266320663,
+        0.378992547936724,
+        0.3788345716350854,
+        0.37811968129507945,
+        0.37765216801610124,
+        0.3773611375311061,
+        0.3771476994886023,
+        0.3764874526575659,
+        0.3761281834853322,
+        0.37545859799515,
+        0.37496130907317204,
+        0.3742825897756178,
+        0.3742072668565612,
+        0.37336415526371824,
+        0.37268591774576926,
+        0.3721750284828251,
+        0.37183042287328005,
+        0.37119457489641905,
+        0.3707758523921362,
+        0.37028372310910457,
+        0.36993829926213617,
+        0.36927552138162456,
+        0.3691788273632097,
+        0.3684330978438073,
+        0.36791756532729303,
+        0.3676075314509418,
+        0.36708625698434283,
+        0.3665844204145672,
+        0.36618634295893215,
+        0.3657392530937641,
+        0.36533265487882655,
+        0.3655601645625542,
+        0.36495704486756386,
+        0.3642642992884643,
+        0.3641485625816699,
+        0.3638573709148159,
+        0.36336856513577015,
+        0.3633686062087421,
+        0.3631582317088331,
+        0.36236150454642746,
+        0.36232647173748783,
+        0.3619506550034116,
+        0.361513303800432,
+        0.36134912487077453,
+        0.36105025184894757,
+        0.3607115175304518,
+        0.36035683172771127,
+        0.3600186415877197,
+        0.35977616891843384,
+        0.3596035157373093,
+        0.3591185038271888,
+        0.3591250338166842,
+        0.3584972525271253,
+        0.35924540807915284,
+        0.3585358940798589,
+        0.3577743854399432,
+        0.3572463494103047,
+        0.35696976130342256,
+        0.356699526877239,
+        0.35649122314482,
+        0.35615455096338033,
+        0.3557803104465848,
+        0.3556523508964961,
+        0.35512608641194315,
+        0.35487659404691546,
+        0.35468184648033285,
+        0.3543166914412477,
+        0.3547850964436785,
+        0.3541411646951589,
+        0.3537528432782798,
+        0.3534384424905912,
+        0.3529755347135019,
+        0.3527885326345601,
+        0.3527684305220573,
+        0.35208209512860417,
+        0.3518484573126687,
+        0.3515437341791196,
+        0.35122574269420287,
+        0.3514719543721069,
+        0.35104817814685313,
+        0.35046636179844287,
+        0.35020710137436617,
+        0.350110802155824,
+        0.3496676083223343,
+        0.34942241538369273,
+        0.34929696691895856,
+        0.3489431809055338,
+        0.34880533353116044,
+        0.3485223523559033,
+        0.3479994527865898,
+        0.3475876937342294,
+        0.3469620123572516,
+        0.3469093886578283,
+        0.3464010000817366,
+        0.3465384970352478,
+        0.3457367904910035,
+        0.3459890968476543,
+        0.34559741914147724,
+        0.34492633965422964,
+        0.344684449505775,
+        0.34436176302356125,
+        0.34418163501240595,
+        0.3438565882898227,
+        0.3434205310239928,
+        0.34300525556847383,
+        0.3428240762484598,
+        0.3424291878348698,
+        0.3419360314973834,
+        0.3415068920052827,
+        0.3412966615638402,
+        0.3410222395704862,
+        0.3411664257833109,
+        0.3409063471434549,
+        0.3402329611941887,
+        0.34027851820207944,
+        0.3397412192912602,
+        0.3395145523379908,
+        0.3393431840764813,
+        0.3389986880957776,
+        0.33869222749323724,
+        0.3389363395627899,
+        0.3383551123328458,
+        0.33812278299448995,
+        0.3378382805840831,
+        0.33770043247840764,
+        0.3375314001015037,
+        0.33723427615991997,
+        0.3372624359451532,
+        0.33665303142326997,
+        0.33684101591197707,
+        0.3362121867041177,
+        0.3360067911219274,
+        0.33737519039523456,
+        0.3360811697446048,
+        0.3367737188112559,
+        0.3354918342282755,
+        0.33494776563895784,
+        0.33545371999952284,
+        0.3348900304338896,
+        0.33449282716942846,
+        0.33421611171537496,
+        0.3340565352843306,
+        0.3344390198912476,
+        0.33380017597055844,
+        0.33331898008056093,
+        0.3332436122154779,
+        0.33299259963987565,
+        0.33282948910904364,
+        0.3329954246109728,
+        0.33228559017365367,
+        0.33230875997564674,
+        0.331912813523845,
+        0.33147454261149895,
+        0.3313623609130835,
+        0.33148595646233,
+        0.3323704997641778,
+        0.3305339255899049,
+        0.3303730542176963,
+        0.3304917566744131,
+        0.33014244332675163,
+        0.3299934406343978,
+        0.3296709620795588,
+        0.3293392817896913,
+        0.3293160607271459,
+        0.3286532749574577,
+        0.3290230201506265,
+        0.3283657726215274,
+        0.32816934534771225,
+        0.32880053458365355,
+        0.3280198560675483,
+        0.32762002383646566,
+        0.3288418188694738,
+        0.3272619989005356,
+        0.32735843778307727,
+        0.3266946662577418,
+        0.3265100730943884,
+        0.32627684718507455,
+        0.3265077421125366,
+        0.32576275606717303,
+        0.3256195761676815,
+        0.3253375102869181,
+        0.32554653020475527,
+        0.32490919688318914,
+        0.3253644612477157,
+        0.3253029521226119,
+        0.32473394294711294,
+        0.3241582619898247,
+        0.32477682272517766,
+        0.3243511148153609,
+        0.3234888444456391,
+        0.3246842670627638,
+        0.3232837648382617,
+        0.32395405487198875,
+        0.32302262247423363,
+        0.3224331922184572,
+        0.32317135458579127,
+        0.32256225837265,
+        0.32195153937197624,
+        0.32169691370080067,
+        0.3216460570582245,
+        0.3212955357761604,
+        0.3218264486587171,
+        0.3209979034380148,
+        0.32107077837536047,
+        0.3206264423701664,
+        0.32085773484256724,
+        0.32030640317971876,
+        0.32067566321684515,
+        0.3197451526566919,
+        0.3202459545082709,
+        0.3193348276852367,
+        0.3192173188012134,
+        0.319528352289899,
+        0.32021861090457704,
+        0.3187518677492235,
+        0.31855903291291787,
+        0.31836923759571184,
+        0.3182679397322994,
+        0.31747155912339675,
+        0.31752793957854736,
+        0.3181006976722331,
+        0.31785902316984777,
+        0.3173443979253238
+      ],
+      "0.001": [
+        0.7015867261796361,
+        0.6903971452513489,
+        0.6802822241644217,
+        0.6710407925289233,
+        0.6627320949148487,
+        0.6552040502904752,
+        0.64833142492902,
+        0.6420205782780606,
+        0.6362034120656579,
+        0.6309203043662336,
+        0.6260218837061303,
+        0.6216098723178018,
+        0.617330781401507,
+        0.6134355974381395,
+        0.6099563711736705,
+        0.6067868166048282,
+        0.6036103298145901,
+        0.6006597955224764,
+        0.5979156605557502,
+        0.595462427139898,
+        0.5929584278706046,
+        0.5904975219877993,
+        0.5881571575160488,
+        0.585929198570714,
+        0.5836498041316853,
+        0.5815812375261308,
+        0.5794908410272784,
+        0.5775203242177177,
+        0.5755601440204324,
+        0.5736913367174943,
+        0.5718639221388887,
+        0.5700863925715488,
+        0.5683387859113953,
+        0.5666110118677677,
+        0.5648927297593932,
+        0.5632314027705692,
+        0.5615903829981727,
+        0.5599232814409812,
+        0.5583413997953041,
+        0.5567066102713724,
+        0.5551274184339043,
+        0.5535370534758626,
+        0.5520793166503484,
+        0.5505238615472582,
+        0.5490184023148234,
+        0.5475473917546361,
+        0.5460809967731889,
+        0.5446159101584584,
+        0.5431656176299648,
+        0.541731874424165,
+        0.5403328093727132,
+        0.5389111455870919,
+        0.5375264859467683,
+        0.5360836039567911,
+        0.5346821404610392,
+        0.5332455069561707,
+        0.5318504442093257,
+        0.5304743631742089,
+        0.5290689569568646,
+        0.5276720418400228,
+        0.5262619121092731,
+        0.5248737064016377,
+        0.5234452948510415,
+        0.522019149821906,
+        0.5206235314826827,
+        0.5192407835103722,
+        0.5178450946595011,
+        0.5164212486908515,
+        0.5150039236475433,
+        0.5136353822444939,
+        0.5122205572116987,
+        0.5108848234861462,
+        0.5095502193173994,
+        0.508207011623987,
+        0.5068763032218683,
+        0.5055790732133494,
+        0.5043085523824843,
+        0.5030522221821326,
+        0.5018229346544613,
+        0.5005649742985117,
+        0.4992813021603469,
+        0.49801553408786675,
+        0.4967878504894414,
+        0.49558069433959223,
+        0.4943715232637913,
+        0.49311702665800006,
+        0.4919206613182423,
+        0.49078340340913834,
+        0.48959370708137645,
+        0.4884431815451187,
+        0.4873491049110827,
+        0.48625154350898414,
+        0.4851471195352924,
+        0.4840756677579856,
+        0.4830236310513185,
+        0.48196817877962167,
+        0.48091077258692505,
+        0.4798962668761823,
+        0.47893005652629816,
+        0.4779811364995949,
+        0.47709008013904514,
+        0.4761297702884274,
+        0.4752875678124225,
+        0.47444963434676435,
+        0.47356802024207034,
+        0.4727332897207031,
+        0.47191285746894074,
+        0.471113256701957,
+        0.4703775848085588,
+        0.4696059915454621,
+        0.46886435005319155,
+        0.46811075412784536,
+        0.4673725227103825,
+        0.46668894026790986,
+        0.4660112119050163,
+        0.4653393975629412,
+        0.4646941916307674,
+        0.4640825986013448,
+        0.46344911434294306,
+        0.4628615156426788,
+        0.4622824730545479,
+        0.4617026695008961,
+        0.46114437353027293,
+        0.4606063778889132,
+        0.4600587793467003,
+        0.4595498681240321,
+        0.45905171703214953,
+        0.4585473508118677,
+        0.4580791959010786,
+        0.4576091610663093,
+        0.45717845021074854,
+        0.45674153941685197,
+        0.45630250204448985,
+        0.45586832547068284,
+        0.4554486182060048,
+        0.4550211753026262,
+        0.45461760468201,
+        0.45421667815103195,
+        0.4538093473863639,
+        0.4534141344205344,
+        0.45301005830354446,
+        0.4526144874836424,
+        0.4522218501980879,
+        0.4518358247395993,
+        0.45145935360218176,
+        0.45111193675935185,
+        0.4507641420511202,
+        0.45043886697782864,
+        0.45010319836175144,
+        0.4497741908721266,
+        0.4494242784208862,
+        0.4490895390231618,
+        0.4487560316352561,
+        0.4484243887806422,
+        0.44810297472811184,
+        0.4477906358204988,
+        0.447491287076824,
+        0.4471833734612722,
+        0.4468783844035116,
+        0.4465867464809997,
+        0.4462881445718082,
+        0.4459966569863657,
+        0.44569051851171543,
+        0.4453918436394079,
+        0.44508638810537926,
+        0.4447899377472456,
+        0.4444962267498495,
+        0.4442134036046291,
+        0.4439309034089893,
+        0.4436578030419649,
+        0.4433894900527831,
+        0.4431244965507348,
+        0.4428584443731315,
+        0.44259980863145315,
+        0.44233356394712714,
+        0.4420802987866706,
+        0.44182461511201687,
+        0.44157094932914526,
+        0.4413165031289291,
+        0.44107864870495767,
+        0.4408380829053433,
+        0.4406076894067406,
+        0.44036557037502266,
+        0.4401283345438901,
+        0.4398924435305662,
+        0.4396570600420748,
+        0.4394189100635803,
+        0.43918988192405267,
+        0.43895348596674366,
+        0.438727770545397,
+        0.43850479786745616,
+        0.438286656770647,
+        0.43805915755896796,
+        0.43783442514988574,
+        0.4376126085516588,
+        0.43739266313951725,
+        0.4371736507916984,
+        0.4369645869197869,
+        0.4367465787683559,
+        0.4365260221480782,
+        0.43631061777881214,
+        0.4360848323015251,
+        0.4358684778655703,
+        0.43566007135837964,
+        0.4354516401871558,
+        0.43524572655392474,
+        0.4350274706430679,
+        0.434813281434649,
+        0.43459961373791745,
+        0.4343894072913997,
+        0.4341757974071395,
+        0.433987878166586,
+        0.4337772140589007,
+        0.43355837787347623,
+        0.4333551119798911,
+        0.4331351798208924,
+        0.4329301601581232,
+        0.43273394337562526,
+        0.4325364445594397,
+        0.43235202099124026,
+        0.43216149056554015,
+        0.4319659436305124,
+        0.4317720069073187,
+        0.43158097338710544,
+        0.43138618061450107,
+        0.43119100563099144,
+        0.4309969108727511,
+        0.43080819168339796,
+        0.4306195273090535,
+        0.43043007210464207,
+        0.43023254897262225,
+        0.43004082952093375,
+        0.4298534441639928,
+        0.4296557325248449,
+        0.4294643147244908,
+        0.4292629824886056,
+        0.4290717038263673,
+        0.4288884717534481,
+        0.42870151208389645,
+        0.4285110662376664,
+        0.42833109395507873,
+        0.4281452625331716,
+        0.4279686113795319,
+        0.42779355547070963,
+        0.42761517190094245,
+        0.4274460898091265,
+        0.4272780364722999,
+        0.4271079411647699,
+        0.42696014784298314,
+        0.4267884524123652,
+        0.4266272868846182,
+        0.42645287808837823,
+        0.4262824560171618,
+        0.42611701429963506,
+        0.42594663881632944,
+        0.4257808484773116,
+        0.42561041229925645,
+        0.4254460850837575,
+        0.42528307299630314,
+        0.42512117991678644,
+        0.42496590566418657,
+        0.42480916904186816,
+        0.42465580923226326,
+        0.42449913221401475,
+        0.42434283131945255,
+        0.4241914696774554,
+        0.42403407762313566,
+        0.423886430019183,
+        0.42373463211578444,
+        0.42358765560685646,
+        0.42344066400117,
+        0.42328944485755976,
+        0.4231424186575474,
+        0.4229935395514938,
+        0.4228467626606561,
+        0.4226990139026316,
+        0.42255506032332235,
+        0.422408521853406,
+        0.4222599402984565,
+        0.4221096570974302,
+        0.42196264781394416,
+        0.42182414226305515,
+        0.4216791657120716,
+        0.4215461355782373,
+        0.42140973043097046,
+        0.4212736304906001,
+        0.42113114859062567,
+        0.42098684307549045,
+        0.4208427711038498,
+        0.4207048087689459,
+        0.4205654929562634,
+        0.4204243815299948,
+        0.42029408369346866,
+        0.4201464306652401,
+        0.420001186930391,
+        0.41985746883575314,
+        0.41970957701583994,
+        0.4195679771012842,
+        0.41943106159969334,
+        0.41928980976910485
+      ],
+      "0.0001": [
+        0.7131245104525546,
+        0.7118129659717429,
+        0.7105054867203056,
+        0.7091993290921724,
+        0.7079161002126707,
+        0.7066630672993374,
+        0.7054262939210995,
+        0.7042080177355851,
+        0.7029948629991196,
+        0.7017986336810899,
+        0.7006079130206909,
+        0.699465698305197,
+        0.6982944353724361,
+        0.6971340131672362,
+        0.6960157681226261,
+        0.6949394931554572,
+        0.6938144950920562,
+        0.692732599981529,
+        0.6916635374024356,
+        0.6906370627733961,
+        0.6895889257432121,
+        0.6885339172436316,
+        0.6874961198718458,
+        0.6864853307957489,
+        0.685453885859909,
+        0.6844646982809313,
+        0.6834636937772318,
+        0.6824983628955935,
+        0.681502752505595,
+        0.6805559570280841,
+        0.6796113446650807,
+        0.6786623210575049,
+        0.6777252355108911,
+        0.6767862406095971,
+        0.6758581478453577,
+        0.6749498368536633,
+        0.6740631685315366,
+        0.6731536746132455,
+        0.6722628008562175,
+        0.6713859519144857,
+        0.6705043293071734,
+        0.6696274231719825,
+        0.6688036817365851,
+        0.6679622151349103,
+        0.6671070439650314,
+        0.666288500481125,
+        0.6654859497658866,
+        0.664662321497848,
+        0.6638668817468333,
+        0.6630590788925149,
+        0.6622865721498643,
+        0.6615086606945201,
+        0.6607597328691825,
+        0.6600064371297641,
+        0.6592609387424097,
+        0.6584996769995934,
+        0.6577548446094998,
+        0.6570255728302933,
+        0.6562943619185387,
+        0.6555703570272408,
+        0.6548638157045065,
+        0.6541264223846183,
+        0.6534056947155618,
+        0.6527105567801083,
+        0.6520209299792977,
+        0.6513280623768388,
+        0.6506371089697918,
+        0.6499614256616351,
+        0.6492579674536207,
+        0.6485832285384704,
+        0.6479299258918669,
+        0.6472892616177764,
+        0.6466505969481651,
+        0.6460039017856591,
+        0.6453548499848045,
+        0.6447133328612463,
+        0.6440816750431261,
+        0.6434689326978416,
+        0.6428569458030965,
+        0.64225187086694,
+        0.6416450338036469,
+        0.64103046233756,
+        0.6404317382155692,
+        0.6398431366274305,
+        0.6392608429658333,
+        0.638675351296959,
+        0.6380918179561635,
+        0.6375225556195524,
+        0.6369503734624281,
+        0.6363901298802758,
+        0.6358395068234151,
+        0.6352975236723774,
+        0.6347535368868719,
+        0.6342239693526559,
+        0.6336841371126984,
+        0.6331468019122077,
+        0.6326075927119932,
+        0.6320805552867538,
+        0.6315724210178973,
+        0.6310532489346278,
+        0.6305420871090736,
+        0.6300604749917081,
+        0.629570077196422,
+        0.6290728128509181,
+        0.6285751264534786,
+        0.6281062776863982,
+        0.6276179079055318,
+        0.6271356019085054,
+        0.6266479537272494,
+        0.6261799977661774,
+        0.6257168054876728,
+        0.6252491423791315,
+        0.624792325898415,
+        0.6243441678441752,
+        0.6238913950453967,
+        0.6234403825993813,
+        0.6230060635431317,
+        0.6225759886109108,
+        0.6221524930014635,
+        0.621728363417672,
+        0.6213022787693333,
+        0.6208707293099145,
+        0.6204522704907356,
+        0.620023731916225,
+        0.6195904853309381,
+        0.6191765423845079,
+        0.6187643594493086,
+        0.6183492214816592,
+        0.6179446109343958,
+        0.6175539771595033,
+        0.6171689407333393,
+        0.616774349224076,
+        0.6163818487787922,
+        0.615999048810489,
+        0.6156139666651085,
+        0.6152355320584706,
+        0.6148653634630983,
+        0.6144909944792628,
+        0.6141118327806027,
+        0.6137339746864601,
+        0.6133723953695858,
+        0.6130026997473033,
+        0.6126411641605936,
+        0.6122865532673483,
+        0.6119299396475516,
+        0.6115935263856167,
+        0.6112463303112934,
+        0.610898239000087,
+        0.6105530176236805,
+        0.6102140229812503,
+        0.6098783067034743,
+        0.6095278477979617,
+        0.6091759665844305,
+        0.6088275040097566,
+        0.6084949745151877,
+        0.6081658190993026,
+        0.6078413274389818,
+        0.6075193024381281,
+        0.6071846569273536,
+        0.6068697686168075,
+        0.6065439699487282,
+        0.6062308481028524,
+        0.6059020887284718,
+        0.6055925828466412,
+        0.6052820379369904,
+        0.604979514275962,
+        0.6046561247700825,
+        0.6043447335312365,
+        0.6040361549090238,
+        0.6037274404644537,
+        0.6034196381883499,
+        0.603119570423636,
+        0.6028197279954435,
+        0.6025259867130762,
+        0.6022205511556326,
+        0.6019310117360784,
+        0.6016496975790472,
+        0.6013579667553204,
+        0.601067510281836,
+        0.6007790965970788,
+        0.6004934272325565,
+        0.600212986858623,
+        0.5999364026433357,
+        0.599657172285183,
+        0.5993857083586415,
+        0.5991159990832239,
+        0.5988316708759068,
+        0.5985527611322591,
+        0.5982792151602802,
+        0.5980027611487344,
+        0.5977286075831341,
+        0.597456329211839,
+        0.5971953441064224,
+        0.5969209971964511,
+        0.5966550300865107,
+        0.5963861079897534,
+        0.5961214577603072,
+        0.5958554497399557,
+        0.5955960480964302,
+        0.5953388560529828,
+        0.5950757356814927,
+        0.5948127563581689,
+        0.594561524300284,
+        0.594299975367959,
+        0.5940462195838777,
+        0.593787924291036,
+        0.5935373285134348,
+        0.5932849092488162,
+        0.5930344498823232,
+        0.5927919751480764,
+        0.5925547186478903,
+        0.59230788761724,
+        0.5920632008455219,
+        0.5918241922035367,
+        0.5915902627763597,
+        0.5913541777935711,
+        0.5911077477327369,
+        0.5908731215961678,
+        0.5906417483812347,
+        0.5904211306191844,
+        0.5901899413817268,
+        0.5899529466368834,
+        0.5897182606532241,
+        0.5894882780616266,
+        0.5892474590273118,
+        0.5890087285075937,
+        0.5887861485366184,
+        0.5885591211440099,
+        0.5883405803927259,
+        0.5881152494327202,
+        0.5878895741941237,
+        0.5876649070696791,
+        0.5874446529767063,
+        0.5872070234374233,
+        0.5869745352326324,
+        0.5867518459928573,
+        0.5865258780612238,
+        0.5862958602153198,
+        0.5860650121886264,
+        0.5858403243462791,
+        0.5856146926936695,
+        0.5853906822398242,
+        0.5851630234067643,
+        0.5849403697673073,
+        0.5847173688322798,
+        0.5844954389394807,
+        0.584273723739609,
+        0.5840565177080121,
+        0.5838360362392667,
+        0.5836203696969589,
+        0.5834011962577106,
+        0.5831815106990895,
+        0.5829653123482575,
+        0.5827471202584882,
+        0.5825376400693332,
+        0.5823247928167765,
+        0.5821176182675645,
+        0.5819066795789516,
+        0.5816914566416588,
+        0.5814913450556678,
+        0.581281431956826,
+        0.5810695915405957,
+        0.5808549459461055,
+        0.5806504673761272,
+        0.5804507017484152,
+        0.5802504072016961,
+        0.5800514148993043,
+        0.5798592464975285,
+        0.5796530730000455,
+        0.5794486076381344,
+        0.5792431175042816,
+        0.57904318441241,
+        0.5788555571389403,
+        0.5786514968455079,
+        0.5784506493079774,
+        0.5782521809184645,
+        0.5780484360802606,
+        0.5778475875719955,
+        0.5776535885341019,
+        0.5774616932740895,
+        0.5772659935352343,
+        0.5770740813133347,
+        0.5768780172337726,
+        0.576688246765703,
+        0.5764981083436096,
+        0.5762992600866885,
+        0.5761088814705249,
+        0.5759157147512293,
+        0.5757295081010138,
+        0.5755361792198996,
+        0.5753468168689876,
+        0.5751606020862063,
+        0.5749700701839547,
+        0.5747840467972997,
+        0.5745913841009499,
+        0.5744019851269174,
+        0.5742183251675933,
+        0.574025858388476,
+        0.5738342067785346,
+        0.5736475033625786
+      ]
+    },
+    "train_loss_history_definition": "每个 epoch 结束后在全部 411 条训练样本上计算一次平均 BCE，共 300 个点；键为 lr 的字符串表示；CSV 见 outputs/ann_loss_history.csv（列：lr, epoch, loss）。",
+    "architecture_search": [
+      {
+        "name": "单隐层8 ReLU, bs=32",
+        "hidden_units": [
+          8
+        ],
+        "activation": "relu",
+        "batch_size": 32,
+        "cv_accuracy_mean": 0.7907434616514839,
+        "cv_accuracy_std": 0.045927382501189586,
+        "cv_final_loss_mean": 0.4173954984056394,
+        "test_accuracy": 0.8161434977578476,
+        "test_errors": 82,
+        "train_accuracy": 0.805352798053528,
+        "final_train_loss": 0.42054783407418417,
+        "train_time_sec": 0.42167630000039935,
+        "selected": false
+      },
+      {
+        "name": "单隐层16 ReLU, bs=8",
+        "hidden_units": [
+          16
+        ],
+        "activation": "relu",
+        "batch_size": 8,
+        "cv_accuracy_mean": 0.7858654128709963,
+        "cv_accuracy_std": 0.043452759322384106,
+        "cv_final_loss_mean": 0.3604170502627056,
+        "test_accuracy": 0.8251121076233184,
+        "test_errors": 78,
+        "train_accuracy": 0.851581508515815,
+        "final_train_loss": 0.3657384575570632,
+        "train_time_sec": 1.5027888999902643,
+        "selected": false
+      },
+      {
+        "name": "双隐层16-8 ReLU, bs=32",
+        "hidden_units": [
+          16,
+          8
+        ],
+        "activation": "relu",
+        "batch_size": 32,
+        "cv_accuracy_mean": 0.7955921245959446,
+        "cv_accuracy_std": 0.05032262430148582,
+        "cv_final_loss_mean": 0.3770919801098806,
+        "test_accuracy": 0.8116591928251121,
+        "test_errors": 84,
+        "train_accuracy": 0.8418491484184915,
+        "final_train_loss": 0.37983549491198354,
+        "train_time_sec": 0.7068243999965489,
+        "selected": false
+      },
+      {
+        "name": "双隐层16-8 ReLU, bs=16",
+        "hidden_units": [
+          16,
+          8
+        ],
+        "activation": "relu",
+        "batch_size": 16,
+        "cv_accuracy_mean": 0.7980605348222156,
+        "cv_accuracy_std": 0.04532574457170646,
+        "cv_final_loss_mean": 0.34852320367822454,
+        "test_accuracy": 0.8139013452914798,
+        "test_errors": 83,
+        "train_accuracy": 0.851581508515815,
+        "final_train_loss": 0.35290864389314874,
+        "train_time_sec": 1.0370588000514545,
+        "selected": false
+      },
+      {
+        "name": "双隐层16-8 ReLU, bs=8（最终）",
+        "hidden_units": [
+          16,
+          8
+        ],
+        "activation": "relu",
+        "batch_size": 8,
+        "cv_accuracy_mean": 0.8053776079929473,
+        "cv_accuracy_std": 0.03162462114470624,
+        "cv_final_loss_mean": 0.31000823336819966,
+        "test_accuracy": 0.827354260089686,
+        "test_errors": 77,
+        "train_accuracy": 0.878345498783455,
+        "final_train_loss": 0.3173443979253238,
+        "train_time_sec": 1.9663523000199348,
+        "selected": true
+      },
+      {
+        "name": "双隐层32-16 ReLU, bs=8",
+        "hidden_units": [
+          32,
+          16
+        ],
+        "activation": "relu",
+        "batch_size": 8,
+        "cv_accuracy_mean": 0.7834557743167793,
+        "cv_accuracy_std": 0.03306244799361071,
+        "cv_final_loss_mean": 0.257766429566123,
+        "test_accuracy": 0.8004484304932735,
+        "test_errors": 89,
+        "train_accuracy": 0.8978102189781022,
+        "final_train_loss": 0.26958680754736125,
+        "train_time_sec": 2.114370199968107,
+        "selected": false
+      },
+      {
+        "name": "双隐层16-8 Sigmoid, bs=8",
+        "hidden_units": [
+          16,
+          8
+        ],
+        "activation": "sigmoid",
+        "batch_size": 8,
+        "cv_accuracy_mean": 0.7809873640905085,
+        "cv_accuracy_std": 0.036358319590262055,
+        "cv_final_loss_mean": 0.44814498207386355,
+        "test_accuracy": 0.8116591928251121,
+        "test_errors": 84,
+        "train_accuracy": 0.7931873479318735,
+        "final_train_loss": 0.4481417939016827,
+        "train_time_sec": 2.6078524999902584,
+        "selected": false
+      }
+    ],
+    "architecture_selection_reason": "结构/激活/batch 由训练集 5 折 CV 选择（统一 lr=0.01、300 轮）：最终双隐层 16-8 ReLU + batch=8 的 CV 最高 0.8054。同 batch 下双隐层 ReLU 优于单隐层与 Sigmoid；更宽的 32-16 反而过拟合。test 结果仅作为各版本的对照记录，不用于结构选择。",
+    "notes": "全部前向传播、反向传播、参数更新均在 NumpyMLP 中显式实现，仅依赖 numpy；未调用 sklearn MLPClassifier、PyTorch、TensorFlow 或自动求导。",
+    "files": {
+      "loss_history_csv": "outputs/ann_loss_history.csv",
+      "results_csv": "outputs/ann_results.csv"
+    }
+  },
+  "comparison": {
+    "best_knn": {
+      "model": "KNN",
+      "k": 7,
+      "params": "euclidean, uniform, brute",
+      "test_accuracy": 0.8139013452914798,
+      "test_correct": 363,
+      "test_errors": 83,
+      "pred_time_sec": 0.0033844000136014074,
+      "pred_time_std_sec": 0.0005365048452520018,
+      "fit_time_sec": 0.0008120000129565597,
+      "cv_accuracy_mean": 0.794657655010285,
+      "cv_accuracy_std": 0.04231060554278335,
+      "confusion_matrix": [
+        [
+          250,
+          25
+        ],
+        [
+          58,
+          113
+        ]
+      ],
+      "precision_survived": 0.8188405797101449,
+      "recall_survived": 0.6608187134502924,
+      "f1_survived": 0.7313915857605178,
+      "training_note": "非参数模型，fit 仅存储训练样本；无迭代训练",
+      "interpretability": "较高：预测=距离最近的 k 个训练样本的多数票；可展示邻居"
+    },
+    "best_ann": {
+      "model": "ANN",
+      "lr": 0.01,
+      "architecture": "9 -> 16 (ReLU) -> 8 (ReLU) -> 1 (Sigmoid)",
+      "architecture_short": "9-16-8-1",
+      "hidden_units": [
+        16,
+        8
+      ],
+      "activation": "ReLU",
+      "output": "Sigmoid",
+      "n_params": 305,
+      "batch_size": 8,
+      "epochs": 300,
+      "test_accuracy": 0.827354260089686,
+      "test_correct": 369,
+      "test_errors": 77,
+      "train_time_sec": 2.300743799947668,
+      "pred_time_sec": 7.660000119358301e-05,
+      "pred_time_std_sec": 3.466791864477158e-05,
+      "cv_accuracy_mean": 0.8053776079929473,
+      "cv_accuracy_std": 0.03162462114470624,
+      "confusion_matrix": [
+        [
+          253,
+          22
+        ],
+        [
+          55,
+          116
+        ]
+      ],
+      "precision_survived": 0.8405797101449275,
+      "recall_survived": 0.6783625730994152,
+      "f1_survived": 0.750809061488673,
+      "training_note": "mini-batch SGD，batch=8，300 轮，单次训练约 2.30 s",
+      "interpretability": "较低：305 个权重需借助特征重要性/扰动解释；对初始化与学习率敏感"
+    },
+    "mcnemar": {
+      "method": "McNemar exact two-sided binomial test on discordant pairs",
+      "knn_only_correct": 12,
+      "ann_only_correct": 18,
+      "discordant_pairs": 30,
+      "p_value": 0.36159460805356514,
+      "accuracy_difference_ann_minus_knn": 0.013452914798206206,
+      "n_test": 446
+    },
+    "conclusion": "若只看单次 test 准确率，最优 ANN（9-16-8-1，lr=0.01）为 0.8274（369/446，错 77 条），略高于最优 KNN（k=7）的 0.8139（363/446，错 83 条），差 1.35 个百分点（净多对 6 条）；但 McNemar 精确检验 p=0.362，差异不显著（仅 ANN 对 18 条、仅 KNN 对 12 条，观点不一致 30 条）。综合判断：这份 411 条去重训练样本的数据上 KNN 更合适。依据：① 精度与 ANN 统计上打平，KNN 在 k=5/7/11 上 test 为 0.8072/0.8139/0.8139，稳定性好；② KNN 无需迭代训练，预测耗时约 3.38 ms，可解释为“最相似的 k 位乘客的多数票”，而 ANN 需要 300 轮×52 个 mini-batch 训练（约 2.30 s）且对学习率敏感：lr=0.1 过拟合/震荡（test 0.7960），lr=0.0001 欠拟合（test 0.7108）；③ 小样本（411 训练/446 测试）下 ANN 的收益仅约 1.35 个百分点且不显著，KNN 超参数只有一个 k，泛化风险更低。若更看重单次精度且愿意调参，可选 ANN（lr=0.01）；但默认推荐 KNN。",
+    "conclusion_short": "综合更推荐 KNN：test 0.8139 vs ANN 0.8274，差 1.35pp 不显著（McNemar p=0.362），且 KNN 训练零迭代、更稳健、可解释；ANN 仅单次精度略优且对学习率敏感。"
+  },
+  "ablations": {
+    "minimal_cleaning_baseline_v0": {
+      "description": "最小清洗：只做全局中位数/众数填充，不归一化写法/不处理异常值/不去重；原始独热+数值特征",
+      "n_rows_train": 445,
+      "n_rows_test": 446,
+      "n_features": 27,
+      "feature_names": [
+        "Pclass=3",
+        "Pclass=1",
+        "Pclass=2",
+        "Pclass=Third",
+        "Pclass=0",
+        "Pclass=First",
+        "Sex=male",
+        "Sex=female",
+        "Sex= male ",
+        "Sex=Male",
+        "Sex=man",
+        "Sex= female ",
+        "Sex=Female",
+        "Sex=F",
+        "Sex=woman",
+        "Sex=MALE",
+        "Embarked=S",
+        "Embarked=C",
+        "Embarked=Q",
+        "Embarked=s",
+        "Embarked=X",
+        "Embarked=Southampton",
+        "Embarked= S ",
+        "Age",
+        "SibSp",
+        "Parch",
+        "Fare"
+      ],
+      "knn": [
+        {
+          "k": 3,
+          "test_accuracy": 0.7982062780269058
+        },
+        {
+          "k": 5,
+          "test_accuracy": 0.8004484304932735
+        },
+        {
+          "k": 7,
+          "test_accuracy": 0.7937219730941704
+        },
+        {
+          "k": 11,
+          "test_accuracy": 0.8004484304932735
+        }
+      ],
+      "ann": {
+        "hidden_units": [
+          8
+        ],
+        "activation": "relu",
+        "batch_size": 32,
+        "lr": 0.01,
+        "epochs": 300,
+        "train_accuracy": 0.8292134831460675,
+        "test_accuracy": 0.7847533632286996,
+        "final_train_loss": 0.3952475150325382
+      }
+    },
+    "dedupe_ablation": {
+      "no_dedupe": {
+        "train_rows": 445,
+        "knn_k7_test_accuracy": 0.8183856502242153,
+        "ann_final_lr001_test_accuracy": 0.8161434977578476,
+        "note": "不去重时填充器也在 445 行（含重复）上拟合；其余特征/网络/种子相同。"
+      },
+      "dedupe": {
+        "train_rows": 411,
+        "knn_k7_test_accuracy": 0.8139013452914798,
+        "ann_final_lr001_test_accuracy": 0.827354260089686
+      },
+      "note": "训练集精确重复行在逻辑上是污染/重复计权，正式流程保留去重；KNN 的差异在 test 6 条以内，方向与 ANN 不一致，说明该差异为小样本噪声；去重的主要理由是数据质量与防止 CV 泄漏。"
+    },
+    "test_duplicate_robustness": {
+      "raw_duplicate_groups": 19,
+      "raw_duplicate_extra_rows": 36,
+      "raw_unique_rows": 410,
+      "knn": {
+        "accuracy_all_446": 0.8139013452914798,
+        "accuracy_raw_unique_rows": 0.8097560975609757,
+        "accuracy_raw_duplicate_extra_rows": 0.8611111111111112,
+        "n_correct_all_446": 363
+      },
+      "ann": {
+        "accuracy_all_446": 0.827354260089686,
+        "accuracy_raw_unique_rows": 0.8268292682926829,
+        "accuracy_raw_duplicate_extra_rows": 0.8333333333333334,
+        "n_correct_all_446": 369
+      },
+      "note": "官方准确率一律按题目的 test 446 条计算；这里只是稳健性检查，说明结论不依赖重复行计权。"
+    }
+  },
+  "versions": [
+    {
+      "name": "v1_数据清洗基线（最小清洗）",
+      "description": "只做全局中位数/众数填充，不归一化写法、不处理异常值、不去重；27 维原始独热+数值特征，KNN k=7 与 ANN 单隐层8 ReLU/bs=32/lr=0.01。",
+      "change": "对照：原始污染数据 + 最小预处理",
+      "test_metric": 0.7937219730941704,
+      "outcome": "KNN k=7 test=0.7937，ANN test=0.7848；异常值/写法污染/重复行使性能明显偏低，作为基线。"
+    },
+    {
+      "name": "v2_完整清洗与特征工程",
+      "description": "归一化类别写法、异常值→缺失、只用训练集拟合填充（Age 按 Pclass×Sex 中位数、Fare 按 Pclass 中位数）、训练集去重 445→411、Pclass 序数+HasCabin+Fare_log、9 维 StandardScaler。",
+      "change": "清洗 + 特征工程（最终 9 维）",
+      "val_metric": 0.7863238319130179,
+      "test_metric": 0.8139013452914798,
+      "outcome": "KNN k=7 test 0.7937→0.8139（+2.02pp）；ANN 基线单隐层8 test 0.7848→0.8161（+3.14pp）；10×5 折 CV 对 4 个 k 平均 0.7771→0.7863（+0.92pp）。同时去重消融：不去重 KNN k=7 test=0.8184、ANN=0.8161；去重后 KNN=0.8139、ANN=0.8274，去重主要为防止重复样本重复计权/泄漏，保留。"
+    },
+    {
+      "name": "v2b_特征扩展尝试（无效/变差，已弃用）",
+      "description": "在最终 9 维上分别尝试：Deck_A…G、FamilySize/IsAlone、Fare 不取 log、只标准化连续列；均用训练集 10×5 折 CV 对照。",
+      "change": "特征/标准化消融",
+      "val_metric": 0.7863833382309726,
+      "outcome": "CV（4 个 k 平均）：最终 0.7863；+Deck 0.7864；+FamilySize/IsAlone 0.7762；raw Fare 0.7862；仅连续列标准化 0.7715。Deck/raw Fare 与最终版打平但更复杂，Family 与不标准化 0/1 列变差，均不保留。"
+    },
+    {
+      "name": "v3_KNN_k选择与诊断",
+      "description": "其余参数固定（euclidean/uniform/brute/n_jobs=1），仅取 k=3/5/7/11；另用训练集 10×5 折 CV 对 k=1…51 做诊断。",
+      "change": "KNN 超参 k 调参（按 test 准确率优先、耗时参考）",
+      "val_metric": 0.794657655010285,
+      "test_metric": 0.8139013452914798,
+      "outcome": "k=3: test=0.7937, 耗时=3.28ms, CV=0.7769；k=5: test=0.8072, 耗时=3.24ms, CV=0.7932；k=7: test=0.8139, 耗时=3.38ms, CV=0.7947；k=11: test=0.8139, 耗时=3.38ms, CV=0.7805。选 k=7；k=1 训练集 0.9830 但 CV=0.7156（过小），k=51 CV=0.7358（过大、过度平滑）。"
+    },
+    {
+      "name": "v4a_ANN双隐层Sigmoid（变差尝试，已弃用）",
+      "description": "保持 bs=8、lr=0.01、300 轮，把双隐层 16-8 的 ReLU 换成 Sigmoid。",
+      "change": "激活函数对照",
+      "val_metric": 0.7809873640905085,
+      "test_metric": 0.8116591928251121,
+      "outcome": "5 折 CV 0.7810，低于最终 ReLU 结构的 0.8054；test=0.8117，弃用。"
+    },
+    {
+      "name": "v4b_ANN加宽32-16（变差尝试，已弃用）",
+      "description": "保持 bs=8、lr=0.01、300 轮，把双隐层 16-8 加宽为 32-16（每层仍 ≤32）。",
+      "change": "隐藏层宽度对照",
+      "val_metric": 0.7834557743167793,
+      "test_metric": 0.8004484304932735,
+      "outcome": "训练集准确率 0.8978 更高但 5 折 CV 仅 0.7835、test=0.8004，过拟合加重，弃用。"
+    },
+    {
+      "name": "v4_ANN结构改进（最终：16-8 ReLU, bs=8）",
+      "description": "由训练集 5 折 CV 选择结构/激活/batch；由单隐层8/bs32 基线，经双隐层16-8、bs32→16→8 改进。",
+      "change": "单隐层8 bs32 → 双隐层16-8 ReLU，bs=32→16→8",
+      "val_metric": 0.8053776079929473,
+      "test_metric": 0.827354260089686,
+      "outcome": "5 折 CV：基线 0.7907 → bs32 0.7956 → bs16 0.7981 → 最终 bs8 0.8054；test：0.8161→0.8274（+1.12pp）。"
+    },
+    {
+      "name": "v5_ANN学习率四组对比",
+      "description": "在最终结构上，lr=0.1/0.01/0.001/0.0001 其余完全相同，各训练一次。",
+      "change": "学习率扫描（官方要求）",
+      "val_metric": 0.8053776079929473,
+      "test_metric": 0.827354260089686,
+      "outcome": "lr=0.1: final_loss=0.2389, test=0.7960, time=1.81s, diverged=False；lr=0.01: final_loss=0.3173, test=0.8274, time=2.30s, diverged=False；lr=0.001: final_loss=0.4193, test=0.8161, time=2.20s, diverged=False；lr=0.0001: final_loss=0.5736, test=0.7108, time=2.20s, diverged=False。选 lr=0.01；lr=0.1 末段震荡/过拟合，lr=0.0001 欠拟合。"
+    }
+  ],
+  "figures": [
+    {
+      "id": "图1",
+      "file": "outputs/fig_cleaning_summary.png",
+      "caption": "数据清洗前后对照：行数、类别列取值数、需处理的缺失/异常值数量"
+    },
+    {
+      "id": "图2",
+      "file": "outputs/fig_knn_k_compare.png",
+      "caption": "KNN 不同 k 的 test/CV 准确率与 test 预测耗时（k=3/5/7/11）"
+    },
+    {
+      "id": "图3",
+      "file": "outputs/fig_knn_k_diagnostic.png",
+      "caption": "KNN 的 k 过小/过大诊断（仅训练集 10×5 折 CV 与训练集准确率）"
+    },
+    {
+      "id": "图4",
+      "file": "outputs/fig_ann_lr_loss_curves.png",
+      "caption": "四组学习率的训练集 loss 曲线（300 轮，同图）"
+    },
+    {
+      "id": "图5",
+      "file": "outputs/fig_confusion_matrices.png",
+      "caption": "最优 KNN 与最优 ANN 在 test 446 条上的混淆矩阵"
+    }
+  ],
+  "files": [
+    "exp2_pipeline.py",
+    "README.md",
+    "outputs/metrics.json",
+    "outputs/train_clean.csv",
+    "outputs/test_clean.csv",
+    "outputs/train_model.csv",
+    "outputs/test_model.csv",
+    "outputs/cleaning_comparison.csv",
+    "outputs/knn_results.csv",
+    "outputs/knn_cv_diagnostic.csv",
+    "outputs/ann_results.csv",
+    "outputs/ann_loss_history.csv",
+    "outputs/fig_cleaning_summary.png",
+    "outputs/fig_knn_k_compare.png",
+    "outputs/fig_knn_k_diagnostic.png",
+    "outputs/fig_ann_lr_loss_curves.png",
+    "outputs/fig_confusion_matrices.png"
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "task": "实验四 变压器油温预测（长时依赖仿真版）",
+  "data": {
+    "train_x_shape": [
+      13673,
+      168,
+      6
+    ],
+    "train_y_shape": [
+      13673,
+      96
+    ],
+    "test_x_shape": [
+      3389,
+      168,
+      6
+    ],
+    "val_size": 2673,
+    "train_size": 11000,
+    "split_seed": 42,
+    "y_min": 12.125,
+    "y_max": 73.22,
+    "y_mean": 36.879,
+    "y_std": 7.531,
+    "sample_submission_rows": 3389
+  },
+  "metric": "MAE(°C)，对 3389×96 个位置等权平均（验证集为 2673×96）",
+  "versions_val_mae": [
+    {
+      "version": "v0",
+      "name": "逐小时训练集均值基线",
+      "val_mae": 6.153,
+      "note": "不利用输入"
+    },
+    {
+      "version": "v1",
+      "name": "岭回归（展平 168×6 → 96）",
+      "val_mae": 3.1147,
+      "note": "alpha=1，线性模型"
+    },
+    {
+      "version": "v2",
+      "name": "逐小时岭回归 + 特征工程",
+      "val_mae": 1.9395,
+      "note": "对齐计划行 + 当前状态行 + 历史均值 + 有效模式"
+    },
+    {
+      "version": "v3",
+      "name": "物理递推模型（尝试）",
+      "val_mae": 2.1077,
+      "note": "非线性基函数 T_t=a*T_{t-1}+g(u_t,m_t)，从历史滚动估计初值；单步 MAE 0.445 但滚动 96 步误差累积，未超过 v2"
+    },
+    {
+      "version": "v4",
+      "name": "MLP（展平输入）",
+      "val_mae": 1.2979,
+      "note": "60 轮，隐层 512"
+    },
+    {
+      "version": "v5",
+      "name": "TCN v1（因果扩张卷积）",
+      "val_mae": 0.6825,
+      "note": "通道 64，膨胀 1,2,4,8,16,32，30 轮"
+    },
+    {
+      "version": "v6",
+      "name": "GRU v1",
+      "val_mae": 0.6651,
+      "note": "hidden 160，45 轮"
+    },
+    {
+      "version": "v7",
+      "name": "TCN v2（+EWMA 多尺度特征）",
+      "val_mae": 0.6637,
+      "note": "输入通道 11→33，30 轮"
+    },
+    {
+      "version": "v8",
+      "name": "GRU v2（+EWMA 多尺度特征）",
+      "val_mae": 0.6551,
+      "note": "hidden 160，45 轮"
+    },
+    {
+      "version": "v9",
+      "name": "四模型加权集成",
+      "val_mae": 0.6451,
+      "note": "权重 0.30 TCN v2 + 0.40 GRU v2 + 0.20 GRU v1 + 0.10 TCN v1"
+    }
+  ],
+  "model_details": {
+    "tcn_v1": {
+      "val_mae": 0.6825,
+      "day_mae": [
+        0.6825,
+        0.6826,
+        0.6816,
+        0.6834
+      ]
+    },
+    "gru_v1": {
+      "val_mae": 0.6651,
+      "day_mae": [
+        0.6635,
+        0.6657,
+        0.6673,
+        0.6641
+      ]
+    },
+    "tcn_v2": {
+      "val_mae": 0.6637,
+      "day_mae": [
+        0.6608,
+        0.6609,
+        0.6653,
+        0.6679
+      ]
+    },
+    "gru_v2": {
+      "val_mae": 0.6551,
+      "day_mae": [
+        0.6529,
+        0.6527,
+        0.6569,
+        0.6578
+      ]
+    },
+    "mlp": {
+      "val_mae": 1.2979,
+      "day_mae": [
+        1.348,
+        1.2714,
+        1.2718,
+        1.3004
+      ]
+    },
+    "blend2": {
+      "val_mae": 0.6568,
+      "day_mae": [
+        0.6554,
+        0.6577,
+        0.6577,
+        0.6562
+      ]
+    },
+    "blend3": {
+      "val_mae": 0.6499,
+      "day_mae": [
+        0.6479,
+        0.6499,
+        0.6512,
+        0.6505
+      ]
+    },
+    "blend4": {
+      "val_mae": 0.6451,
+      "day_mae": [
+        0.6429,
+        0.644,
+        0.6465,
+        0.6469
+      ]
+    }
+  },
+  "submission_history": [
+    {
+      "attempt": 1,
+      "file": "submission_blend_gru_tcn_noheader.csv",
+      "models": "TCN v1 0.5 + GRU v1 0.5",
+      "val_mae": 0.6568,
+      "test_mae": 0.6512,
+      "test_day_mae": [
+        0.6518,
+        0.6466,
+        0.6531,
+        0.6533
+      ],
+      "status": "accepted (第1次提交，已记入排行榜)"
+    },
+    {
+      "attempt": "candidate",
+      "file": "submission_blend4_noheader.csv",
+      "models": "0.30 TCN v2 + 0.40 GRU v2 + 0.20 GRU v1 + 0.10 TCN v1",
+      "val_mae": 0.6451,
+      "test_mae": null,
+      "status": "未提交（剩余2次机会）"
+    }
+  ],
+  "training_histories": {
+    "mlp": {
+      "epochs": 60,
+      "best_val_mae": 1.2979,
+      "best_epoch": 56,
+      "final_train_loss": 0.1067
+    },
+    "tcn_v1": {
+      "epochs": 30,
+      "best_val_mae": 0.6825,
+      "best_epoch": 29,
+      "final_train_loss": 0.094
+    },
+    "gru_v1": {
+      "epochs": 45,
+      "best_val_mae": 0.6651,
+      "best_epoch": 42,
+      "final_train_loss": 0.0858
+    },
+    "tcn_v2": {
+      "epochs": 30,
+      "best_val_mae": 0.6637,
+      "best_epoch": 29,
+      "final_train_loss": 0.0875
+    },
+    "gru_v2": {
+      "epochs": 45,
+      "best_val_mae": 0.6551,
+      "best_epoch": 45,
+      "final_train_loss": 0.0836
+    }
+  },
+  "environment": {
+    "python": "3.14.4",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "matplotlib": "3.11.2",
+    "scikit-learn": "1.9.1",
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "os": "Windows 10, Intel i7-9750H (6核12线程), 16GB RAM, 无 CUDA"
+  },
+  "seeds": {
+    "split_seed": 42,
+    "model_seed": 42
+  },
+  "figures": [
+    "fig_exp4_training_curves.png",
+    "fig_exp4_mae_by_horizon.png",
+    "fig_exp4_version_comparison.png",
+    "fig_exp4_examples.png",
+    "fig_exp4_target_distribution.png"
+  ]
+}

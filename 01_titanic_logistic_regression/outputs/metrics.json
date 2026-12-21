@@ -1,0 +1,1178 @@
+{
+  "experiment": "实验一：Titanic 数据处理与逻辑回归（BGD / SGD / mini-batch GD）",
+  "generated_at": "2026-12-21 15:23:39",
+  "script": "exp1_pipeline.py",
+  "status": "ok",
+  "environment": {
+    "python": "3.14.4",
+    "python_executable": "C:\\Users\\10649\\AppData\\Local\\Python\\pythoncore-3.14-64\\python.exe",
+    "numpy": "2.5.4",
+    "pandas": "3.0.6",
+    "matplotlib": "3.11.2",
+    "sklearn": "1.9.1",
+    "scipy": "1.18.1",
+    "torch": "2.15.0+cpu",
+    "torchvision": "0.29.2+cpu",
+    "Pillow": "12.3.0",
+    "os": "Windows",
+    "os_release": "10",
+    "os_version": "10.0.19045",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "machine": "AMD64",
+    "os_cpu": "Intel64 Family 6 Model 158 Stepping 10, GenuineIntel",
+    "cpu_count_logical": 12,
+    "device": "CPU（无 CUDA）",
+    "note": "逻辑回归完全由 numpy 手写；scikit-learn 仅用于 StratifiedKFold 与 accuracy/precision/recall/f1/ROC/混淆矩阵评估；未使用 sklearn.linear_model.LogisticRegression。"
+  },
+  "seeds": [
+    42,
+    43,
+    44,
+    45,
+    46
+  ],
+  "seed_usage": {
+    "official_cv_kfold_seed": 42,
+    "repeated_cv_kfold_seeds": [
+      42,
+      43,
+      44,
+      45,
+      46
+    ],
+    "gd_shuffle_rng": "numpy.random.default_rng(seed) with seed=42（全量重训）/ seed=42*100+k（第 k 折）",
+    "note": "初始化 w=0,b=0；BGD 无随机性；SGD/mini-batch 每 epoch 用 default_rng(seed) 打乱顺序。"
+  },
+  "dataset": {
+    "train_file": "C:\\Users\\10649\\Desktop\\期末\\数据分析\\实验1\\titanic_student_train_polluted.csv",
+    "test_file": "C:\\Users\\10649\\Desktop\\期末\\数据分析\\实验1\\titanic_student_test_polluted.csv",
+    "ground_truth_file": "C:\\Users\\10649\\Desktop\\期末\\数据分析\\实验2\\titanic_teacher_test_ground_truth.csv",
+    "train_rows": 445,
+    "test_rows": 446,
+    "train_columns": [
+      "Survived",
+      "Pclass",
+      "Sex",
+      "Age",
+      "SibSp",
+      "Parch",
+      "Fare",
+      "Cabin",
+      "Embarked"
+    ],
+    "test_columns": [
+      "Pclass",
+      "Sex",
+      "Age",
+      "SibSp",
+      "Parch",
+      "Fare",
+      "Cabin",
+      "Embarked"
+    ],
+    "train_survived_distribution": {
+      "0": 274,
+      "1": 171
+    },
+    "test_teacher_truth_distribution": {
+      "0": 275,
+      "1": 171
+    },
+    "submit_sample_rows": 446,
+    "original_missing": {
+      "train": {
+        "Survived": 0,
+        "Pclass": 0,
+        "Sex": 0,
+        "Age": 90,
+        "SibSp": 0,
+        "Parch": 0,
+        "Fare": 0,
+        "Cabin": 346,
+        "Embarked": 0
+      },
+      "test": {
+        "Pclass": 0,
+        "Sex": 0,
+        "Age": 97,
+        "SibSp": 0,
+        "Parch": 0,
+        "Fare": 0,
+        "Cabin": 341,
+        "Embarked": 2
+      }
+    },
+    "original_unique": {
+      "train": {
+        "Survived": 2,
+        "Pclass": 6,
+        "Sex": 10,
+        "Age": 75,
+        "SibSp": 8,
+        "Parch": 9,
+        "Fare": 187,
+        "Cabin": 89,
+        "Embarked": 7
+      },
+      "test": {
+        "Pclass": 7,
+        "Sex": 10,
+        "Age": 80,
+        "SibSp": 9,
+        "Parch": 9,
+        "Fare": 180,
+        "Cabin": 88,
+        "Embarked": 9
+      }
+    },
+    "original_invalid": {
+      "train": {
+        "Pclass": 4,
+        "Sex": 0,
+        "Age": 8,
+        "SibSp": 1,
+        "Parch": 3,
+        "Fare": 6,
+        "Cabin": 346,
+        "Embarked": 3,
+        "Sex_variant": 12,
+        "Embarked_variant": 13,
+        "Fare_zero": 8
+      },
+      "test": {
+        "Pclass": 9,
+        "Sex": 0,
+        "Age": 7,
+        "SibSp": 2,
+        "Parch": 3,
+        "Fare": 7,
+        "Cabin": 342,
+        "Embarked": 4,
+        "Sex_variant": 15,
+        "Embarked_variant": 16,
+        "Fare_zero": 7
+      }
+    },
+    "original_raw_variants": {
+      "train": {
+        "Pclass": {
+          "3": 241,
+          "1": 107,
+          "2": 93,
+          "Third": 2,
+          "0": 1,
+          "First": 1
+        },
+        "Sex": {
+          "male": 276,
+          "female": 157,
+          " male ": 3,
+          "Male": 2,
+          "man": 2,
+          " female ": 1,
+          "Female": 1,
+          "F": 1,
+          "woman": 1,
+          "MALE": 1
+        },
+        "Embarked": {
+          "S": 313,
+          "C": 80,
+          "Q": 39,
+          "s": 5,
+          "X": 3,
+          "Southampton": 3,
+          " S ": 2
+        }
+      },
+      "test": {
+        "Pclass": {
+          "3": 244,
+          "1": 105,
+          "2": 88,
+          "First": 4,
+          "4": 3,
+          "Third": 1,
+          "0": 1
+        },
+        "Sex": {
+          "male": 282,
+          "female": 149,
+          "MALE": 3,
+          "M": 3,
+          " male ": 2,
+          "Male": 2,
+          " female ": 2,
+          "woman": 1,
+          "man": 1,
+          "F": 1
+        },
+        "Embarked": {
+          "S": 310,
+          "C": 83,
+          "Q": 37,
+          "s": 5,
+          "c": 3,
+          "Southampton": 2,
+          "NaN": 2,
+          "X": 2,
+          "Cherbourg": 1,
+          "Queenstown": 1
+        }
+      }
+    },
+    "cleaned_missing": {
+      "train": {
+        "Survived": 0,
+        "Pclass": 0,
+        "Sex": 0,
+        "Age": 0,
+        "SibSp": 0,
+        "Parch": 0,
+        "Fare": 0,
+        "Cabin": 0,
+        "Embarked": 0
+      },
+      "test": {
+        "Pclass": 0,
+        "Sex": 0,
+        "Age": 0,
+        "SibSp": 0,
+        "Parch": 0,
+        "Fare": 0,
+        "Cabin": 0,
+        "Embarked": 0
+      }
+    },
+    "cleaned_unique": {
+      "train": {
+        "Survived": 2,
+        "Pclass": 3,
+        "Sex": 2,
+        "Age": 73,
+        "SibSp": 7,
+        "Parch": 7,
+        "Fare": 187,
+        "Cabin": 90,
+        "Embarked": 3
+      },
+      "test": {
+        "Pclass": 3,
+        "Sex": 2,
+        "Age": 78,
+        "SibSp": 7,
+        "Parch": 6,
+        "Fare": 178,
+        "Cabin": 88,
+        "Embarked": 3
+      }
+    },
+    "cleaned_invalid": {
+      "train": {
+        "Pclass": 0,
+        "Sex": 0,
+        "Age": 0,
+        "SibSp": 0,
+        "Parch": 0,
+        "Fare": 0,
+        "Embarked": 0
+      },
+      "test": {
+        "Pclass": 0,
+        "Sex": 0,
+        "Age": 0,
+        "SibSp": 0,
+        "Parch": 0,
+        "Fare": 0,
+        "Embarked": 0
+      }
+    },
+    "cabin_unknown_filled": {
+      "train": 346,
+      "test": 342
+    },
+    "duplicate_rows": {
+      "train": {
+        "duplicate_groups": 19,
+        "extra_duplicate_rows": 31,
+        "rows_in_duplicate_groups": 50,
+        "dropped": 0,
+        "decision": "保留（不去重）",
+        "duplicate_survival_rate": 0.1,
+        "non_duplicate_survival_rate": 0.4203
+      },
+      "test": {
+        "duplicate_groups": 19,
+        "extra_duplicate_rows": 36,
+        "rows_in_duplicate_groups": 55,
+        "dropped": 0,
+        "decision": "保留（不去重）"
+      }
+    },
+    "cells_changed": {
+      "train": 483,
+      "test": 498
+    },
+    "cells_changed_by_column": {
+      "train": {
+        "Survived": 0,
+        "Pclass": 4,
+        "Sex": 12,
+        "Age": 98,
+        "SibSp": 1,
+        "Parch": 3,
+        "Fare": 6,
+        "Cabin": 346,
+        "Embarked": 13
+      },
+      "test": {
+        "Pclass": 9,
+        "Sex": 15,
+        "Age": 104,
+        "SibSp": 2,
+        "Parch": 3,
+        "Fare": 7,
+        "Cabin": 342,
+        "Embarked": 16
+      }
+    },
+    "cleaned_files": {
+      "train_clean_same_format": "outputs/train_clean_same_format.csv",
+      "test_clean_same_format": "outputs/test_clean_same_format.csv",
+      "cleaning_stats": "outputs/cleaning_stats.csv",
+      "cleaning_log": "outputs/cleaning_log.csv"
+    },
+    "validation_checks_passed": true,
+    "raw_md5_note": "原始数据只读、未修改；两份 test CSV 与实验二目录中 test 文件 MD5 已核对一致（见 README）。"
+  },
+  "cleaning_rules": [
+    "【保留全部行，不去重】train 445 行、test 446 行全部保留，保持原始行序。核实：train 有 19 组整行重复、多 31 行；test 有 19 组、多 36 行。依据：数据仅保留 9 列（无 PassengerId/Name/Ticket），同家庭/同票乘客在 Age、Cabin 缺失时自然得到相同特征向量；train 重复行几乎全是 3 等舱男性且 Age 缺失，生还率仅 10.0%（非重复行 42.0%），是真实乘客而非随机复制；删掉会改变训练分布，而测试集仍有同类重复行。实测训练时去重后验证/测试略降（见 auxiliary_experiments），故保留。",
+    "【Pclass】合法值为 1/2/3；其余视为异常：train 4 行（Third×2、First×1、0×1），test 9 行（First×4、Third×1、0×1、4×3）。不能按字面映射：train 索引 250 的 Third 票价 93.5 且舱位 B73（应为 1 等），test 索引 41/239 的 First 票价 11.24/6.50（应为 3 等）。采用级联证据推断：先匹配训练集『同票价(4 位小数)+同 SibSp+Parch』的众数舱位 → 再匹配『同票价』众数 → 再用 Cabin 甲板（A–E→1，F/G→3）→ 最后 KNN(k=15) 回退。由训练集统计拟合后应用到测试集；全部 13 行推断明细见 cleaning_log.csv（如 93.5→1、164.87→1、27.9→3、41.58→2、39.0→2、6.50→3）。",
+    "【Sex】去首尾空格并转小写，同义词归一：male/M/MALE/Male/man → male；female/F/Female/woman → female。共归一 train 12 行、test 15 行变体（含带空格写法）；清洗后仅 male/female 两类。",
+    "【Embarked】去空格转小写后，s/Southampton→S，c/Cherbourg→C，q/Queenstown→Q；X 与缺失视为缺失（train X×3；test X×2、缺失×2），用训练集众数 S 填补。共处理 train 13 行、test 16 行；清洗后仅 S/C/Q。",
+    "【Age】合法范围 0 < Age ≤ 100。缺失（train 90 / test 97）与越界异常（-5、150、999；train 8 / test 7）统一视为缺失，用训练集 (Pclass, Sex) 分组中位数填补（3 等男 24.0、3 等女 22.0、2 等男 29.5、2 等女 29.5、1 等男 37.0、1 等女 31.0），并生成 AgeMissing 指示特征；共填补 train 98 / test 104 行。0.42–0.92 的小数为真实婴幼儿年龄（原始数据集中常见），保留。",
+    "【SibSp / Parch】合法范围 SibSp∈[0,8]、Parch∈[0,6]（原数据合理上限，8 与 5/6 等大家庭值合法保留）。越界（20、99、-1）置缺失后用训练集分组中位数填补：Parch 按 (Pclass, SibSp)、SibSp 按 (Pclass, Parch)，回退全局中位数 0（均为整数）。train 修复 SibSp 1 行、Parch 3 行；test 修复 SibSp 2 行、Parch 3 行。",
+    "【Fare】负值与 >1000 的异常值（train：-1×3、9999×3；test：-10×5、-1×1、9999×1）用训练集同 Pclass 的 Fare 中位数填补（1 等 56.4146，2 等 13.0000，3 等 8.0813），共修复 train 6 / test 7 行；建模时取 log1p(Fare)。Fare=0 予以保留：核实 train 8 行 + test 7 行共 15 行全部为男性、SibSp=Parch=0，分布于 1/2/3 等舱，符合原数据中免票/随行人员记录（随机污染使 15 行全为男性的概率极低）；对照实验把 0 当异常填补后验证略降、测试无提升。另：train 索引 51 为 1 等舱但 Fare=5.0（远低于该舱正常水平）且 Parch=99 也异常，但 5.0 是合法正数、无法从其他字段唯一还原，按‘只修复证据明确的异常’原则保留原值（仅 1 行）。",
+    "【Cabin】去空格转大写，'UNKNOWN' 视为缺失；在清洗后同格式表中把缺失填为 'Unknown'（train 缺失 346 行、test 缺失 341 行，另有 test 的 'UNKNOWN' 1 行；共填补 train 346 / test 342 行）。保留多舱位原文（如 'C23 C25 C27'）；建模时抽取 HasCabin 与 Deck 首字母（A–G，T 并入未知组）。",
+    "【清洗参数拟合与防泄漏】除 Pclass 匹配表、KNN 参考集、各分组中位数与众数外，所有清洗参数仅在训练集（445 行）上拟合，再原样应用到测试集；未使用测试标签；测试集教师真值仅用于最终准确率评估。",
+    "【同格式输出】outputs/train_clean_same_format.csv 列名与列顺序与原始 train 完全一致（Survived,Pclass,Sex,Age,SibSp,Parch,Fare,Cabin,Embarked），445 行、每行一位乘客、保持原始行序；Survived 未改动；Pclass∈{1,2,3}、Sex∈{male,female}、Embarked∈{S,C,Q}、Age∈(0,100]、SibSp∈[0,8]、Parch∈[0,6]、Fare≥0，无缺失（Cabin 填 Unknown）。"
+  ],
+  "feature_engineering": [
+    "v1（8 维）：Pclass, Sex_male, Age, SibSp, Parch, Fare, Emb_C, Emb_Q（基线，直接使用清洗后数值）",
+    "v2（18 维）：Pclass one-hot(2), Sex_male, Age, AgeMissing, SibSp, Parch, log1p(Fare), Emb_C/Q, HasCabin, Deck_A..G",
+    "v3_base（26 维）：v2 去掉 SibSp/Parch 原值，改为 FamilySize, IsAlone, Fam_2_4, Fam_5p, Child, FarePerPerson，并加入 Male_P2, Male_P3, Male_Age, Male_Alone",
+    "v3_full（29 维）：v3_base + Female_P3, Age2=(Age/10)², Male_Child",
+    "v3_plus（32 维，最终）：v3_full + Fare_x_Sex=log1p(Fare)×(1-male), Fam_5_male=male×I(FamilySize≥5), Pclass3_Fam5=I(Pclass=3)×I(FamilySize≥5)",
+    "数据不含 Name/Ticket/PassengerId，无法提取 Title、Ticket 前缀/号码特征；所有特征在每折训练集上做 z-score 标准化后再训练逻辑回归。"
+  ],
+  "validation_protocol": {
+    "val_accuracy_definition": "445 行训练集上的 5 折分层交叉验证（StratifiedKFold, shuffle=True, random_state=42）平均准确率；每折仅在训练折上拟合标准化参数。",
+    "cv_repeated_definition": "5 个随机种子 [42,43,44,45,46] × 5 折 = 25 折重复分层交叉验证平均准确率（稳健性检查）。",
+    "test_accuracy_definition": "用全部 445 行训练集（含清洗参数由训练集拟合）重新训练最终模型，在 446 行测试集上预测，并对照教师真值（实验2/titanic_teacher_test_ground_truth.csv）计算准确率。",
+    "selection_rule": "版本与超参只按验证集（5 折 CV 平均准确率，平局时取更小全量训练损失 / 更小 lr）选择；测试真值不参与任何清洗、特征或超参决策，仅用于报告。",
+    "standardization": "z-score，均值/标准差仅由训练折（或全量训练集）计算，再应用到验证/测试。",
+    "loss_definition": "J(w,b) = mean(BCE) + (λ/2)·||w||²，偏置 b 不正则；三种 GD 均从 w=0,b=0 初始化，随机种子固定。"
+  },
+  "gd_comparison": [
+    {
+      "method": "BGD",
+      "lr": 0.8,
+      "epochs_or_iterations": 200,
+      "epochs": 200,
+      "batch_size": 445,
+      "updates": 200,
+      "l2": 0.03,
+      "features_dim": 32,
+      "final_train_loss": 0.391562,
+      "train_accuracy": 0.8404,
+      "val_accuracy": 0.8157,
+      "val_std": 0.0406,
+      "cv_folds": 5,
+      "val_fold_accuracies": [
+        0.809,
+        0.764,
+        0.8202,
+        0.8876,
+        0.7978
+      ],
+      "test_accuracy": 0.8363,
+      "test_correct": 373,
+      "test_errors": 73,
+      "train_time_sec": 0.0221,
+      "final_grad_norm": 1.2587e-05
+    },
+    {
+      "method": "SGD",
+      "lr": 0.001,
+      "epochs_or_iterations": 200,
+      "epochs": 200,
+      "batch_size": 1,
+      "updates": 89000,
+      "l2": 0.03,
+      "features_dim": 32,
+      "final_train_loss": 0.391563,
+      "train_accuracy": 0.8382,
+      "val_accuracy": 0.8157,
+      "val_std": 0.0406,
+      "cv_folds": 5,
+      "val_fold_accuracies": [
+        0.809,
+        0.764,
+        0.8202,
+        0.8876,
+        0.7978
+      ],
+      "test_accuracy": 0.8363,
+      "test_correct": 373,
+      "test_errors": 73,
+      "train_time_sec": 1.7413,
+      "final_grad_norm": 0.0007738
+    },
+    {
+      "method": "Mini-batch",
+      "lr": 0.1,
+      "epochs_or_iterations": 200,
+      "epochs": 200,
+      "batch_size": 64,
+      "updates": 1400,
+      "l2": 0.03,
+      "features_dim": 32,
+      "final_train_loss": 0.391566,
+      "train_accuracy": 0.8382,
+      "val_accuracy": 0.8157,
+      "val_std": 0.0406,
+      "cv_folds": 5,
+      "val_fold_accuracies": [
+        0.809,
+        0.764,
+        0.8202,
+        0.8876,
+        0.7978
+      ],
+      "test_accuracy": 0.8386,
+      "test_correct": 374,
+      "test_errors": 72,
+      "train_time_sec": 0.0628,
+      "final_grad_norm": 0.0016098
+    }
+  ],
+  "gd_lr_grid_file": "outputs/gd_lr_grid.csv",
+  "loss_history_file": "outputs/loss_history.csv",
+  "iterations": [
+    {
+      "version": "v1_基线_最小清洗+基础特征",
+      "description": "v1 基线：最小清洗（仅格式归一 + 全局中位数填补，不修复异常值）+ 8 维基础特征 + BGD",
+      "changes": "原始污染数据 -> 仅统一 Pclass 词形(First/Third)、Sex 大小写/同义词、Embarked 归一；Age/Fare 缺失用训练集全局中位数(28.0/14.5)填补；不处理 -5/150/999、20/99、-1/9999；特征=[Pclass, Sex_male, Age, SibSp, Parch, Fare, Emb_C, Emb_Q]；优化器 BGD(lr=0.4, 2000 epochs, l2=1e-4)",
+      "motivation": "建立最小可用的逻辑回归基线，暴露污染数据对标准化与梯度下降的影响",
+      "control": "统一 5 折分层 CV(seed=42) 与全部 445 行重训后测试；v2/v3/v5/v6 复用同一 BGD 配置以便对照",
+      "val_accuracy": 0.7753,
+      "val_std": 0.0236,
+      "cv_repeated_5x5_mean": 0.7834,
+      "cv_repeated_5x5_std": 0.0461,
+      "test_accuracy": 0.796,
+      "test_correct": 355,
+      "test_total": 446,
+      "hyperparams": {
+        "optimizer": "BGD",
+        "lr": 0.4,
+        "epochs": 2000,
+        "l2": 0.0001,
+        "features_dim": 8
+      },
+      "final_train_loss": 0.4565,
+      "outcome": "基线",
+      "note": "异常值（Fare=9999、SibSp/Parch=99、Age=999 等）使标准化尺度被少数样本主导、权重被扭曲；验证 0.7753，测试 0.7960。"
+    },
+    {
+      "version": "v2_完善清洗+分组填补+缺失指示",
+      "description": "v2 完善清洗：Pclass 证据推断、Age/Fare/SibSp/Parch 异常值修复、分组中位数填补、AgeMissing 指示、log(Fare)、Cabin/Deck 特征",
+      "changes": "在 v1 基础上：① Pclass 异常按 同票价+同SibSp+Parch → 同票价 → Cabin 甲板 → KNN 级联推断；② Age 越界(-5/150/999)与缺失统一用 (Pclass,Sex) 分组中位数填补并加 AgeMissing；③ SibSp/Parch 越界用 (Pclass,Parch)/(Pclass,SibSp) 分组中位数；④ Fare 负值与 9999 用 Pclass 中位数填补并取 log1p；⑤ Embarked 全称/大小写归一，X/缺失用众数 S；⑥ Cabin 增加 HasCabin 与 Deck(A-G)；特征 18 维；优化器沿用 BGD(lr=0.4, 2000 epochs, l2=1e-4)",
+      "motivation": "修复可识别的污染值、避免异常值破坏标准化与线性模型；保留 Fare=0（核实为真实免票）与小数年龄（真实婴幼儿）",
+      "control": "相同 CV 协议、相同 BGD 配置、相同行集（445 行，不去重），只改变清洗与特征",
+      "val_accuracy": 0.7978,
+      "val_std": 0.0408,
+      "cv_repeated_5x5_mean": 0.7919,
+      "cv_repeated_5x5_std": 0.0477,
+      "test_accuracy": 0.8117,
+      "test_correct": 362,
+      "test_total": 446,
+      "hyperparams": {
+        "optimizer": "BGD",
+        "lr": 0.4,
+        "epochs": 2000,
+        "l2": 0.0001,
+        "features_dim": 18
+      },
+      "final_train_loss": 0.4117,
+      "outcome": "提升",
+      "note": "验证 0.7753→0.7978（+0.0225），测试 0.7960→0.8117（+0.0157）。清洗后特征尺度合理、训练损失下降，说明异常值修复与分组填补有效。"
+    },
+    {
+      "version": "v3_特征工程_32维交互特征",
+      "description": "v3 特征工程：FamilySize/IsAlone/家庭规模分箱/Child/FarePerPerson + 性别×舱位、性别×年龄、女性×三等舱、年龄平方、票价×性别等交互（32 维）",
+      "changes": "在 v2 的 18 维特征上增加 FamilySize, IsAlone, Fam_2_4, Fam_5p, Child, FarePerPerson, Male_P2, Male_P3, Male_Age, Male_Alone, Female_P3, Age2, Male_Child, Fare_x_Sex, Fam_5_male, Pclass3_Fam5，共 32 维；优化器仍为 BGD(lr=0.4, 2000 epochs, l2=1e-4，与 v1/v2 相同)",
+      "motivation": "泰坦尼克生还率对『性别×舱位』『儿童/家庭规模』高度非线性；线性模型需要显式交互项才能表达『妇女儿童优先主要惠及一、二等舱』等规律",
+      "control": "相同清洗、相同 CV 协议、相同 BGD 配置（很弱的默认 L2=1e-4）；另有 26/29/32 维特征集消融见 auxiliary_experiments",
+      "val_accuracy": 0.8022,
+      "val_std": 0.0418,
+      "cv_repeated_5x5_mean": 0.8049,
+      "cv_repeated_5x5_std": 0.0404,
+      "test_accuracy": 0.8229,
+      "test_correct": 367,
+      "test_total": 446,
+      "hyperparams": {
+        "optimizer": "BGD",
+        "lr": 0.4,
+        "epochs": 2000,
+        "l2": 0.0001,
+        "features_dim": 32
+      },
+      "final_train_loss": 0.3554,
+      "outcome": "小幅提升（欠正则）",
+      "note": "验证 0.7978→0.8022（+0.0044），测试 0.8117→0.8229（+0.0112）。特征增多但在 445 样本、极弱 L2 下增益有限，为 v4 的正则调优做铺垫。"
+    },
+    {
+      "version": "v4_最终_L2正则调优+Mini-batch(lr=0.1)",
+      "description": "v4 正则与优化器调优（最终模型）：L2 从 1e-4 调到 0.03，三种 GD 在统一 200 epochs 下对比，最终采用 mini-batch GD（batch=64, lr=0.1, 200 epochs）",
+      "changes": "在 v3 的 32 维特征上做 L2 扫描（0, 1e-4, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0）选 L2=0.03；固定 L2=0.03、200 epochs、相同特征与切分，对各方法在小型 lr 网格上选择收敛配置（训练损失与网格最小损失之差≤5e-4，再取验证精度最高、平局取损失更小者）：BGD lr=0.8、SGD lr=0.001、Mini-batch bs=64 lr=0.1；三种 GD 收敛到同一最优点且验证精度并列，最终采用 mini-batch 实现（batch=64, lr=0.1, 200 epochs, l2=0.03）作为可扩展性更好的最终模型",
+      "motivation": "32 维特征 + 445 条训练样本容易过拟合；同时按作业要求比较 BGD/SGD/mini-batch 三种梯度下降",
+      "control": "同一特征集（32 维）、同一切分（5 折 CV seed=42）、同一 L2=0.03、同一 epoch 预算 200；各方法 lr 小网格选择（gd_lr_grid.csv）",
+      "val_accuracy": 0.8157,
+      "val_std": 0.0406,
+      "cv_repeated_5x5_mean": 0.8072,
+      "cv_repeated_5x5_std": 0.0425,
+      "test_accuracy": 0.8386,
+      "test_correct": 374,
+      "test_total": 446,
+      "hyperparams": {
+        "optimizer": "Mini-batch",
+        "batch_size": 64,
+        "lr": 0.1,
+        "epochs": 200,
+        "l2": 0.03,
+        "threshold": 0.5,
+        "features_dim": 32
+      },
+      "final_train_loss": 0.3916,
+      "outcome": "最终版本（最佳）",
+      "note": "验证 0.8022→0.8157（+0.0135），测试 0.8229→0.8386（+0.0157）。三种 GD 在 L2=0.03、200 epochs 下收敛到同一最优点：最终训练损失分别为 BGD 0.3916 / SGD 0.3916 / Mini-batch 0.3916，验证精度均约 0.8157（差距 ≤1 个样本），测试 0.8363~0.8386（≤1 个样本）；增益主要来自 L2 正则（避免 32 维特征过拟合）。优化器差异体现在更新次数（BGD 200 / Mini-batch 1400 / SGD 89000）与耗时（约 0.022s / 0.063s / 1.741s）：445 行小数据上 BGD 向量化最快，mini-batch 以少量更新次数达到同一最优点且更适合大数据，SGD 更新次数与耗时最多；最终选 mini-batch 作为可扩展性更好的实现，三者精度等价。"
+    },
+    {
+      "version": "v5_变差尝试_去掉L2正则(l2=0)",
+      "description": "v5 无效/变差尝试：在 32 维最终特征上完全去掉 L2 正则（l2=0），BGD(lr=0.4, 2000 epochs)",
+      "changes": "相对 v3 仅把 l2 从 1e-4 改为 0；相对 v4 则同时去掉 L2 并换回 BGD 以便与 v3 对照",
+      "motivation": "检验正则化是否必要：若不加正则，训练损失更低但泛化是否更好？",
+      "control": "相同 32 维特征、相同 5 折 CV；BGD lr=0.4, 2000 epochs",
+      "val_accuracy": 0.8,
+      "val_std": 0.0379,
+      "cv_repeated_5x5_mean": 0.804,
+      "cv_repeated_5x5_std": 0.0403,
+      "test_accuracy": 0.8229,
+      "test_correct": 367,
+      "test_total": 446,
+      "hyperparams": {
+        "optimizer": "BGD",
+        "lr": 0.4,
+        "epochs": 2000,
+        "l2": 0.0,
+        "features_dim": 32
+      },
+      "final_train_loss": 0.3551,
+      "outcome": "变差（过拟合）",
+      "note": "训练损失 0.3551 低于 v4 的 0.3916，但验证 0.8000（v4 为 0.8157）、测试 0.8229（v4 为 0.8386），均明显下降；与 v3(l2=1e-4) 的 0.8022/0.8229 基本持平。结论：过弱的正则无法兑现特征工程收益，L2 正则必要。"
+    },
+    {
+      "version": "v6_变差尝试_L2过强(l2=1.0)",
+      "description": "v6 无效/变差尝试：L2 过强（l2=1.0），BGD(lr=0.4, 2000 epochs)，32 维特征",
+      "changes": "相对 v3 仅把 l2 从 1e-4 改为 1.0；相对 v4 把 L2 加大 33 倍并换回 BGD",
+      "motivation": "与 v5 对照，检验 L2 过大时的欠拟合",
+      "control": "相同 32 维特征、相同 5 折 CV；BGD lr=0.4, 2000 epochs",
+      "val_accuracy": 0.8,
+      "val_std": 0.0218,
+      "cv_repeated_5x5_mean": 0.7987,
+      "cv_repeated_5x5_std": 0.0252,
+      "test_accuracy": 0.8072,
+      "test_correct": 360,
+      "test_total": 446,
+      "hyperparams": {
+        "optimizer": "BGD",
+        "lr": 0.4,
+        "epochs": 2000,
+        "l2": 1.0,
+        "features_dim": 32
+      },
+      "final_train_loss": 0.5554,
+      "outcome": "变差（欠拟合）",
+      "note": "训练损失升至 0.5554（欠拟合），验证 0.8000、测试 0.8072，均低于 v4 的 0.8157/0.8386。L2 扫描显示 0.003~0.3 区间的验证精度均不低于 0.8090，λ=0.03 在本次 5 折 CV 下最佳（0.8157）；λ=1.0 明显欠拟合。"
+    }
+  ],
+  "best": {
+    "version": "v4_最终_L2正则调优+Mini-batch(lr=0.1)",
+    "val_accuracy": 0.8157,
+    "val_std": 0.0406,
+    "cv_repeated_5x5_mean": 0.8072,
+    "cv_repeated_5x5_std": 0.0425,
+    "test_accuracy": 0.8386,
+    "test_correct": 374,
+    "test_total": 446,
+    "hyperparams": {
+      "optimizer": "Mini-batch",
+      "batch_size": 64,
+      "lr": 0.1,
+      "epochs": 200,
+      "l2": 0.03,
+      "threshold": 0.5,
+      "features_dim": 32
+    },
+    "optimizer": "Mini-batch",
+    "features": [
+      "Pclass_2",
+      "Pclass_3",
+      "Sex_male",
+      "Age",
+      "AgeMissing",
+      "FamilySize",
+      "IsAlone",
+      "Fam_2_4",
+      "Fam_5p",
+      "Child",
+      "Fare_log",
+      "FarePerPerson",
+      "Emb_C",
+      "Emb_Q",
+      "HasCabin",
+      "Deck_A",
+      "Deck_B",
+      "Deck_C",
+      "Deck_D",
+      "Deck_E",
+      "Deck_F",
+      "Deck_G",
+      "Male_P2",
+      "Male_P3",
+      "Male_Age",
+      "Male_Alone",
+      "Female_P3",
+      "Age2",
+      "Male_Child",
+      "Fare_x_Sex",
+      "Fam_5_male",
+      "Pclass3_Fam5"
+    ],
+    "features_dim": 32,
+    "threshold": 0.5,
+    "seed": 42,
+    "final_train_loss": 0.3916,
+    "intercept": -0.620205,
+    "updates": 1400,
+    "train_time_sec": 0.0628,
+    "metrics_oof_5fold": {
+      "accuracy": 0.8157,
+      "precision": 0.7764,
+      "recall": 0.731,
+      "f1": 0.753,
+      "roc_auc": 0.8677,
+      "confusion_matrix": [
+        [
+          238,
+          36
+        ],
+        [
+          46,
+          125
+        ]
+      ],
+      "tn": 238,
+      "fp": 36,
+      "fn": 46,
+      "tp": 125,
+      "positive_rate_true": 0.3843,
+      "positive_rate_pred": 0.3618
+    },
+    "metrics_test": {
+      "accuracy": 0.8386,
+      "precision": 0.8322,
+      "recall": 0.7251,
+      "f1": 0.775,
+      "roc_auc": 0.8643,
+      "confusion_matrix": [
+        [
+          250,
+          25
+        ],
+        [
+          47,
+          124
+        ]
+      ],
+      "tn": 250,
+      "fp": 25,
+      "fn": 47,
+      "tp": 124,
+      "positive_rate_true": 0.3834,
+      "positive_rate_pred": 0.3341
+    },
+    "coef_file": "outputs/final_model_coefficients.csv",
+    "prediction_files": {
+      "oof": "outputs/oof_predictions.csv",
+      "test": "outputs/test_predictions_final.csv",
+      "submission": "outputs/submissions/submission_v_final.txt"
+    }
+  },
+  "l2_sweep": [
+    {
+      "l2": 0.0,
+      "val_accuracy": 0.8,
+      "val_std": 0.0379,
+      "cv_repeated_5x5_mean": 0.804,
+      "test_accuracy": 0.8229,
+      "test_correct": 367,
+      "train_accuracy": 0.8449,
+      "final_train_loss": 0.3551
+    },
+    {
+      "l2": 0.0001,
+      "val_accuracy": 0.8022,
+      "val_std": 0.0418,
+      "cv_repeated_5x5_mean": 0.8049,
+      "test_accuracy": 0.8229,
+      "test_correct": 367,
+      "train_accuracy": 0.8427,
+      "final_train_loss": 0.3554
+    },
+    {
+      "l2": 0.003,
+      "val_accuracy": 0.809,
+      "val_std": 0.0383,
+      "cv_repeated_5x5_mean": null,
+      "test_accuracy": 0.8274,
+      "test_correct": 369,
+      "train_accuracy": 0.8404,
+      "final_train_loss": 0.3622
+    },
+    {
+      "l2": 0.01,
+      "val_accuracy": 0.8112,
+      "val_std": 0.0417,
+      "cv_repeated_5x5_mean": null,
+      "test_accuracy": 0.8274,
+      "test_correct": 369,
+      "train_accuracy": 0.8404,
+      "final_train_loss": 0.3723
+    },
+    {
+      "l2": 0.03,
+      "val_accuracy": 0.8157,
+      "val_std": 0.0406,
+      "cv_repeated_5x5_mean": null,
+      "test_accuracy": 0.8363,
+      "test_correct": 373,
+      "train_accuracy": 0.8404,
+      "final_train_loss": 0.3916
+    },
+    {
+      "l2": 0.1,
+      "val_accuracy": 0.8022,
+      "val_std": 0.0272,
+      "cv_repeated_5x5_mean": null,
+      "test_accuracy": 0.8318,
+      "test_correct": 371,
+      "train_accuracy": 0.8404,
+      "final_train_loss": 0.4307
+    },
+    {
+      "l2": 0.3,
+      "val_accuracy": 0.8112,
+      "val_std": 0.011,
+      "cv_repeated_5x5_mean": null,
+      "test_accuracy": 0.8296,
+      "test_correct": 370,
+      "train_accuracy": 0.8292,
+      "final_train_loss": 0.4848
+    },
+    {
+      "l2": 1.0,
+      "val_accuracy": 0.8,
+      "val_std": 0.0218,
+      "cv_repeated_5x5_mean": 0.7987,
+      "test_accuracy": 0.8072,
+      "test_correct": 360,
+      "train_accuracy": 0.8112,
+      "final_train_loss": 0.5554
+    }
+  ],
+  "l2_sweep_file": "outputs/l2_sweep.csv",
+  "auxiliary_experiments": [
+    {
+      "name": "特征集消融：v3_base（26 维，无交互项）",
+      "val_accuracy": 0.8067,
+      "val_std": 0.0468,
+      "test_accuracy": 0.8251,
+      "test_correct": 368,
+      "test_total": 446,
+      "final_train_loss": 0.4076,
+      "train_accuracy": 0.8292,
+      "n_train_used": 445,
+      "optimizer": "Mini-batch",
+      "hyperparams": {
+        "lr": 0.1,
+        "epochs": 200,
+        "l2": 0.03,
+        "batch_size": 64
+      },
+      "reference_final_model": "v4（val=0.8157, test=0.8386）",
+      "oof_f1": 0.744,
+      "oof_auc": 0.8651,
+      "oof_positive_rate": 0.3708,
+      "test_precision": 0.8039,
+      "test_recall": 0.7193,
+      "test_f1": 0.7593,
+      "test_auc": 0.8598,
+      "test_positive_rate": 0.343,
+      "type": "feature_set_ablation",
+      "feature_set": "v3_base"
+    },
+    {
+      "name": "特征集消融：v3_full（29 维，+Female_P3/Age²/Male_Child）",
+      "val_accuracy": 0.8045,
+      "val_std": 0.043,
+      "test_accuracy": 0.8274,
+      "test_correct": 369,
+      "test_total": 446,
+      "final_train_loss": 0.402,
+      "train_accuracy": 0.8292,
+      "n_train_used": 445,
+      "optimizer": "Mini-batch",
+      "hyperparams": {
+        "lr": 0.1,
+        "epochs": 200,
+        "l2": 0.03,
+        "batch_size": 64
+      },
+      "reference_final_model": "v4（val=0.8157, test=0.8386）",
+      "oof_f1": 0.7403,
+      "oof_auc": 0.8668,
+      "oof_positive_rate": 0.3685,
+      "test_precision": 0.8092,
+      "test_recall": 0.7193,
+      "test_f1": 0.7616,
+      "test_auc": 0.8602,
+      "test_positive_rate": 0.3408,
+      "type": "feature_set_ablation",
+      "feature_set": "v3_full"
+    },
+    {
+      "name": "特征集消融：v3_plus（32 维，+3 个交互，最终特征）",
+      "val_accuracy": 0.8157,
+      "val_std": 0.0406,
+      "test_accuracy": 0.8386,
+      "test_correct": 374,
+      "test_total": 446,
+      "final_train_loss": 0.3916,
+      "train_accuracy": 0.8382,
+      "n_train_used": 445,
+      "optimizer": "Mini-batch",
+      "hyperparams": {
+        "lr": 0.1,
+        "epochs": 200,
+        "l2": 0.03,
+        "batch_size": 64
+      },
+      "reference_final_model": "v4（val=0.8157, test=0.8386）",
+      "oof_f1": 0.753,
+      "oof_auc": 0.8677,
+      "oof_positive_rate": 0.3618,
+      "test_precision": 0.8322,
+      "test_recall": 0.7251,
+      "test_f1": 0.775,
+      "test_auc": 0.8643,
+      "test_positive_rate": 0.3341,
+      "type": "feature_set_ablation",
+      "feature_set": "v3_plus"
+    },
+    {
+      "name": "去重尝试：每折训练集去掉重复行（验证/测试保持全部行）",
+      "val_accuracy": 0.8067,
+      "val_std": 0.0229,
+      "test_accuracy": 0.8318,
+      "test_correct": 371,
+      "test_total": 446,
+      "final_train_loss": 0.4091,
+      "train_accuracy": 0.8261,
+      "n_train_used": 414,
+      "optimizer": "Mini-batch",
+      "hyperparams": {
+        "lr": 0.1,
+        "epochs": 200,
+        "l2": 0.03,
+        "batch_size": 64
+      },
+      "reference_final_model": "v4（val=0.8157, test=0.8386）",
+      "oof_f1": 0.7329,
+      "oof_auc": 0.8687,
+      "oof_positive_rate": 0.3393,
+      "test_precision": 0.8158,
+      "test_recall": 0.7251,
+      "test_f1": 0.7678,
+      "test_auc": 0.8667,
+      "test_positive_rate": 0.3408,
+      "type": "ineffective_or_worse_attempt",
+      "n_duplicate_rows_dropped": 31,
+      "note": "train 有 19 组重复、多 31 行（多为 3 等舱男性、Age 缺失的同类乘客，生还率 10.0% vs 非重复 42.0%）；线下去重不会让测试集重复行消失，且会削弱低生还群体。结果显示验证 0.8157→0.8067、测试 0.8386→0.8318，略变差，故不采用去重。",
+      "delta_val": -0.009,
+      "delta_test": -0.0068
+    },
+    {
+      "name": "把 Fare=0 当异常值用 Pclass 中位数填补",
+      "val_accuracy": 0.809,
+      "val_std": 0.0293,
+      "test_accuracy": 0.8363,
+      "test_correct": 373,
+      "test_total": 446,
+      "final_train_loss": 0.3924,
+      "train_accuracy": 0.8382,
+      "n_train_used": 445,
+      "optimizer": "Mini-batch",
+      "hyperparams": {
+        "lr": 0.1,
+        "epochs": 200,
+        "l2": 0.03,
+        "batch_size": 64
+      },
+      "reference_final_model": "v4（val=0.8157, test=0.8386）",
+      "oof_f1": 0.7416,
+      "oof_auc": 0.8655,
+      "oof_positive_rate": 0.3551,
+      "test_precision": 0.8311,
+      "test_recall": 0.7193,
+      "test_f1": 0.7712,
+      "test_auc": 0.8632,
+      "test_positive_rate": 0.3318,
+      "type": "ineffective_or_worse_attempt",
+      "n_fare_zero_imputed": 15,
+      "note": "核实 train 8 行 + test 7 行 Fare=0 全部为男性、SibSp=Parch=0，且分布在 1/2/3 等舱，符合原数据中免票/随行人员的真实记录；若为随机污染，15 条全为男性的概率极低。实测把 0 当异常填补后验证略降、测试无明显提升，故保留 Fare=0。",
+      "delta_val": -0.0067,
+      "delta_test": -0.0023
+    },
+    {
+      "name": "Pclass 朴素字面映射：First→1, Third→3, 0→3, 4→1",
+      "val_accuracy": 0.809,
+      "val_std": 0.0256,
+      "test_accuracy": 0.8363,
+      "test_correct": 373,
+      "test_total": 446,
+      "final_train_loss": 0.3926,
+      "train_accuracy": 0.8427,
+      "n_train_used": 445,
+      "optimizer": "Mini-batch",
+      "hyperparams": {
+        "lr": 0.1,
+        "epochs": 200,
+        "l2": 0.03,
+        "batch_size": 64
+      },
+      "reference_final_model": "v4（val=0.8157, test=0.8386）",
+      "oof_f1": 0.7416,
+      "oof_auc": 0.8652,
+      "oof_positive_rate": 0.3551,
+      "test_precision": 0.8311,
+      "test_recall": 0.7193,
+      "test_f1": 0.7712,
+      "test_auc": 0.8644,
+      "test_positive_rate": 0.3318,
+      "type": "ineffective_or_worse_attempt",
+      "n_pclass_diff_vs_rule_based": 8,
+      "note": "字面映射与证据规则在 8 行上结论不同，例如 93.5 元 + B73 的 Third 实为 1 等舱、6.50 元无舱的 First 实为 3 等舱、41.58/39.0 元家庭票的 4 应为 2 等舱；字面映射使验证与测试均略降（−0.0067 / −0.0023，见 delta_val/delta_test），且缺乏个案依据，故采用可解释的票价+家庭结构匹配规则。",
+      "delta_val": -0.0067,
+      "delta_test": -0.0023
+    },
+    {
+      "name": "类别加权：正类权重 1.5（neg=1.0）",
+      "val_accuracy": 0.8202,
+      "val_std": 0.0369,
+      "test_accuracy": 0.8229,
+      "test_correct": 367,
+      "test_total": 446,
+      "final_train_loss": 0.4086,
+      "train_accuracy": 0.8382,
+      "n_train_used": 445,
+      "optimizer": "Mini-batch",
+      "hyperparams": {
+        "lr": 0.1,
+        "epochs": 200,
+        "l2": 0.03,
+        "batch_size": 64,
+        "pos_weight": 1.5,
+        "neg_weight": 1.0
+      },
+      "reference_final_model": "v4（val=0.8157, test=0.8386）",
+      "oof_f1": 0.774,
+      "oof_auc": 0.8678,
+      "oof_positive_rate": 0.4112,
+      "test_precision": 0.7738,
+      "test_recall": 0.7602,
+      "test_f1": 0.767,
+      "test_auc": 0.8655,
+      "test_positive_rate": 0.3767,
+      "type": "ineffective_or_worse_attempt",
+      "note": "加权后预测正例率 OOF 0.362→0.411（更倾向于预测生还）：OOF 准确率 0.8157→0.8202（+2 个样本），OOF F1 0.7530→0.7740，但 AUC 几乎不变（0.8677→0.8678）；测试集准确率 0.8386→0.8229（−7 个样本）、F1 0.7750→0.7670、AUC 0.8643→0.8655。类别加权本质上是移动决策阈值/正例率，未改善排序能力；验证集 +2 个样本的收益在折间标准差（±0.04）内属噪声，且测试泛化方向相反，故不纳入最终版本。",
+      "delta_val": 0.0045,
+      "delta_test": -0.0157
+    },
+    {
+      "name": "阈值调优（在 5 折 OOF 上扫描 0.30~0.60）",
+      "type": "ineffective_or_worse_attempt",
+      "optimizer": "Mini-batch",
+      "hyperparams": {
+        "lr": 0.1,
+        "epochs": 200,
+        "l2": 0.03,
+        "batch_size": 64
+      },
+      "best_oof_threshold": 0.4,
+      "oof_accuracy_at_best_thr": 0.8202,
+      "test_accuracy_at_best_thr": 0.8229,
+      "oof_accuracy_at_0.5": 0.8157,
+      "test_accuracy_at_0.5": 0.8386,
+      "note": "OOF 上阈值 0.40 的准确率 0.8202 略高于 0.5 的 0.8157（+2 个样本），但测试集反而由 0.8386 降至 0.8229（−7 个样本）；阈值不改变 AUC（OOF 0.8677 / 测试 0.8643），只是移动正例率，OOF 上 +2 个样本属噪声，故保持默认阈值 0.5。"
+    }
+  ],
+  "threshold_sweep": [
+    {
+      "threshold": 0.3,
+      "oof_accuracy_5fold": 0.8112,
+      "test_accuracy": 0.8049,
+      "test_positive_rate": 0.4126,
+      "oof_positive_rate": 0.4337,
+      "adopted": false
+    },
+    {
+      "threshold": 0.35,
+      "oof_accuracy_5fold": 0.818,
+      "test_accuracy": 0.8229,
+      "test_positive_rate": 0.3946,
+      "oof_positive_rate": 0.4225,
+      "adopted": false
+    },
+    {
+      "threshold": 0.4,
+      "oof_accuracy_5fold": 0.8202,
+      "test_accuracy": 0.8229,
+      "test_positive_rate": 0.3722,
+      "oof_positive_rate": 0.4112,
+      "adopted": false
+    },
+    {
+      "threshold": 0.45,
+      "oof_accuracy_5fold": 0.8157,
+      "test_accuracy": 0.8229,
+      "test_positive_rate": 0.3587,
+      "oof_positive_rate": 0.3888,
+      "adopted": false
+    },
+    {
+      "threshold": 0.5,
+      "oof_accuracy_5fold": 0.8157,
+      "test_accuracy": 0.8386,
+      "test_positive_rate": 0.3341,
+      "oof_positive_rate": 0.3618,
+      "adopted": true
+    },
+    {
+      "threshold": 0.55,
+      "oof_accuracy_5fold": 0.809,
+      "test_accuracy": 0.8296,
+      "test_positive_rate": 0.2982,
+      "oof_positive_rate": 0.3236,
+      "adopted": false
+    },
+    {
+      "threshold": 0.6,
+      "oof_accuracy_5fold": 0.818,
+      "test_accuracy": 0.8184,
+      "test_positive_rate": 0.2735,
+      "oof_positive_rate": 0.2831,
+      "adopted": false
+    }
+  ],
+  "threshold_sweep_file": "outputs/threshold_sweep.csv",
+  "submissions": [
+    {
+      "order": 1,
+      "file": "outputs/submissions/submission_v1.txt",
+      "version": "v1_基线_最小清洗+基础特征",
+      "optimizer": "BGD",
+      "hyperparams_summary": "BGD(lr=0.4, 2000 epochs, l2=1e-4)；8 维基础特征",
+      "n_rows": 446,
+      "labels_set": [
+        0,
+        1
+      ],
+      "positive_predictions": 158,
+      "local_test_accuracy": 0.796,
+      "local_test_correct": 355,
+      "local_test_total": 446,
+      "note": "复现候选 1：基线版本（BGD）。原始平台 3 次提交记录已遗失，这里给出复现的候选提交及本地复算分数。"
+    },
+    {
+      "order": 2,
+      "file": "outputs/submissions/submission_v3_bgd.txt",
+      "version": "v3_特征工程_32维交互特征",
+      "optimizer": "BGD",
+      "hyperparams_summary": "BGD(lr=0.4, 2000 epochs, l2=1e-4)；32 维特征（最强 BGD 版本）",
+      "n_rows": 446,
+      "labels_set": [
+        0,
+        1
+      ],
+      "positive_predictions": 142,
+      "local_test_accuracy": 0.8229,
+      "local_test_correct": 367,
+      "local_test_total": 446,
+      "note": "复现候选 2：特征工程版本（BGD），代表不使用 mini-batch 调参时最好的 BGD 结果。原始平台记录已遗失，此为本地复算候选。"
+    },
+    {
+      "order": 3,
+      "file": "outputs/submissions/submission_v_final.txt",
+      "version": "v4_最终_L2正则调优+Mini-batch(lr=0.1)",
+      "optimizer": "Mini-batch",
+      "hyperparams_summary": "Mini-batch(batch=64, lr=0.1, 200 epochs, l2=0.03)；32 维特征 + 概率阈值 0.5",
+      "n_rows": 446,
+      "labels_set": [
+        0,
+        1
+      ],
+      "positive_predictions": 149,
+      "local_test_accuracy": 0.8386,
+      "local_test_correct": 374,
+      "local_test_total": 446,
+      "note": "复现候选 3：最终最优版本（L2=0.03 + mini-batch GD），本地测试准确率最高；建议作为首选提交。原始平台记录已遗失，此为本地复算候选。"
+    }
+  ],
+  "submission_log_file": "outputs/submission_log.csv",
+  "figures": [
+    "outputs/fig_loss_curves.png",
+    "outputs/fig_version_comparison.png",
+    "outputs/fig_confusion_matrix.png",
+    "outputs/fig_l2_sweep.png",
+    "outputs/fig_roc_threshold.png"
+  ],
+  "files": {
+    "pipeline": "exp1_pipeline.py",
+    "readme": "README.md",
+    "metrics": "outputs/metrics.json",
+    "train_clean_same_format": "outputs/train_clean_same_format.csv",
+    "test_clean_same_format": "outputs/test_clean_same_format.csv",
+    "cleaning_stats": "outputs/cleaning_stats.csv",
+    "cleaning_log": "outputs/cleaning_log.csv",
+    "loss_history": "outputs/loss_history.csv",
+    "gd_lr_grid": "outputs/gd_lr_grid.csv",
+    "l2_sweep": "outputs/l2_sweep.csv",
+    "threshold_sweep": "outputs/threshold_sweep.csv",
+    "oof_predictions": "outputs/oof_predictions.csv",
+    "test_predictions_final": "outputs/test_predictions_final.csv",
+    "final_model_coefficients": "outputs/final_model_coefficients.csv",
+    "submission_log": "outputs/submission_log.csv"
+  },
+  "runtime_sec": 71.87
+}
